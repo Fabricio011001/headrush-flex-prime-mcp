@@ -145,6 +145,37 @@ def test_default_search_covers_captures_but_not_ir_folders(client, pedal):
     assert "My Cab" in names(catalog.find_models(client, kind="ir"))
 
 
+def test_factory_irs_are_identified_and_other_irs_are_not(client, monkeypatch):
+    monkeypatch.setitem(TREE, "Impulse Responses", ([], ["User", "HeadRush", "Choptones"]))
+    monkeypatch.setitem(TREE, "Impulse Responses/HeadRush", ([], ["60s412A"]))
+    monkeypatch.setitem(TREE, "Impulse Responses/HeadRush/60s412A", (["60s412A_57_Bright.wav"], []))
+    monkeypatch.setitem(TREE, "Impulse Responses/Choptones", (["CT-Vocs212AlnBL-58.wav", "CT-New.wav"], []))
+    result = catalog.find_models(client, kind="ir")
+    assert entry_named(result, "60s412A_57_Bright")["inspired_by"] == "Marshall 4x12 1960A"
+    assert entry_named(result, "CT-Vocs212AlnBL-58")["inspired_by"] == "Vox 2x12"
+    assert entry_named(result, "CT-New")["inspired_by"] is None
+    assert entry_named(result, "My Cab")["inspired_by"] is None
+    assert catalog.IR_NOTE in result["notes"]
+    assert names(catalog.find_models(client, query="1960A", kind="ir")) == ["60s412A_57_Bright"]
+
+
+def test_ir_note_only_appears_when_irs_are_searched(client):
+    assert catalog.IR_NOTE not in catalog.find_models(client, query="klon")["notes"]
+
+
+def test_factory_ir_entries_are_well_formed():
+    raw = json.loads(Path(catalog.__file__).with_name("catalog.json").read_text(encoding="utf-8"))
+    assert raw["ir_source"]["url"].startswith("https://")
+    matches = [ir["match"] for ir in raw["irs"]]
+    assert len(matches) == len(set(matches))
+    for ir in raw["irs"]:
+        assert ir["match"].endswith(("/", ".wav")) and ir["inspired_by"]
+    # A folder match must not swallow another folder that starts with the same name.
+    assert catalog.factory_ir("HeadRush/Tangerine412/x.wav") == "Orange 4x12"
+    assert catalog.factory_ir("HeadRush/Tangerine212OB/x.wav") == "Orange 2x12 (Open Back)"
+    assert catalog.factory_ir("User/HeadRush/60s412A/x.wav") is None
+
+
 def test_category_search_only_returns_blocks_and_skips_folders(client, pedal):
     found = catalog.find_models(client, category="overdrive", limit=500)
     assert "K Drive" in names(found)

@@ -8,6 +8,8 @@ Unofficial notes from observing the editor on a Flex Prime, firmware `5.2.0.2a40
 - **Auth:** none was needed on the tested pedal. The guide describes Authorize with PIN as something you turn on, so it's probably off by default. Firmware 5.0.0 added an opt-in **Authorize with PIN** setting under Global Settings > HeadRush Remote: the pedal and the editor show a PIN, and the connection is approved on the pedal's screen (User Guide p.61). The editor contains a pairing flow (`POST /api/auth`) that handles a 401. See [Auth and errors](#auth-and-errors).
 - **CORS:** none, so browser pages on other origins can't use the API. Server-side clients are unaffected.
 - **mDNS:** the hostname may resolve to an IPv6 link-local address first, so some clients do better with the IPv4 address.
+- **How this server connects:** it looks up the hostname's IPv4 address once and reuses it, falling back to the name when there's no IPv4 record. An IP in `HEADRUSH_HOST` is used as is.
+- **Retries:** a request that never reached the pedal (connection refused, address unreachable) is tried up to three times, 0.5 s and 1 s apart, looking up the address again each time. A read whose connection dropped mid-answer is retried the same way. A write whose connection dropped isn't resent, because the pedal may already have applied it, so the error says to check first. Timeouts aren't retried. Each request waits `HEADRUSH_TIMEOUT` seconds (default 15).
 
 ## Endpoints
 
@@ -53,7 +55,19 @@ After `GET /subtree`, the editor opens `ws://<host>/`. It sends nothing on the s
 - Rig changes can burst: 3000 frames in about 0.8 s was observed.
 - The editor handles `objectAdded`, `objectRemoved`, `objectPropertyAdded`, `objectPropertyRemoved`, `propertyValueChanged` and `webAccessChanged`. Only `propertyValueChanged` was seen on the wire.
 
-This server doesn't use the WebSocket yet, and non-browser clients haven't been tested.
+This server doesn't use the WebSocket yet. What's known so far, from a Python client (`websockets`) on a Flex Prime at `5.2.0.2a405ee`:
+
+- **Connecting:** a non-browser client connects with no extra headers, and doesn't need to send anything. `CPUTimeSmoothed` arrived about once a second.
+- **Without `GET /subtree` first:** four minutes of turning a knob, firing scenes, moving the expression pedal and pressing its toe switch on the pedal produced only `CPUTimeSmoothed`.
+- **After `GET /subtree`, as the editor does it:** the same actions came through:
+  - A knob turned on the pedal, as `Spring_Reverb.Mix`. Edits made on the pedal don't set `dirty`, so this is the only way found to see them.
+  - The expression pedal, as bursts of its controlled parameter, here `Wham.Pitch`, about every 0.2 s while moving.
+  - A scene, as one burst within about 10 ms: `SceneActive<n>` for all six switches, `FootSwitchOn<n>`, `LastScene`, `LastSceneState`, `SceneState<n>`, and `On` for each block the scene changes.
+  - The pedal's own block selection, as `CurrentBlock.CurWebUIModule` and `CurrentBlock.FXEQCurve`.
+  - Nothing on `/Evil/API/Rigs`.
+- **Not settled:** a later session set up the same way got only `CPUTimeSmoothed` while rigs were loaded on the pedal and a knob turned. Either the actions fell outside the four-minute window, or loading a rig ends what `GET /subtree` set up. The next test is to record without a time limit, repeating `GET /subtree` every 15 seconds and marking when, while a knob is turned before and after reloading a rig. Rig loads also need recording before edits on the pedal can be told apart from a reload, which is how a user discards them.
+
+Blocks have read-only `labels` and `order` arrays that line up, mapping displayed names to keys, like `Noise Filter` to `FilterThreshhold` on `Gate`. That maps the expression pedal's `Param<n>` names to the keys that move with it. `disabled` lists parameters locked by a Classic expression pedal assignment, like `Pitch` on `Wham`.
 
 ## Parameter values
 
@@ -95,6 +109,10 @@ The editor renames two mic options on the `8x10 Blue Line` cab, showing `Dyn 409
 | `/Evil/Engine/Patch/Mix` | Parallel path level, pan, delay and crossfade |
 | `/Evil/Engine/Patch/<block>` | Block parameters; spaces become underscores |
 | `/Evil/Engine/FootSwitch` | Footswitches and scenes |
+| `/Evil/Engine/Pedal1`, `/Evil/Engine/Pedal2` | Expression pedal sides A and B |
+| `/Evil/Engine/Patch/Rig` | `PresetName`, the rig's tempo, its MIDI out preset and `RigCurPedalAB` |
+| `/Evil/Engine/Tempo` | The global tempo, used by rigs set to Current |
+| `/Evil/API/Tone3000` | The pedal's Tone3000 sign-in, search and downloads |
 | `/Evil/Engine/CPUMeter` | `CPUTimeSmoothed` |
 
 `ModuleTypes` lists `ReValver Amp 2` and `C-Verb 2`, but neither has an object on firmware `5.2.0.2a405ee`, so reading them returns a 404. **Don't write a module type that has no object.** On a Core at 5.1.0, writing one crashed the audio engine once, and others reverted or stuck as an empty slot (community, ToneCommand). `Neural Amp Modeler 2` has an object on 5.2, with its own second-capture fields like `LoadedClone2`, `LightMode2` and `OutputMode2`. It reportedly had none before 5.2 (community, ToneCommand). Check the `/Evil/Engine/Patch/<Name>` object exists before placing a block, with object-meta or the live subtree; the server's `require_block_object` uses object-meta and treats a 404 as missing. Other names can contain apostrophes and parentheses, like `Sher'ff` and `IR (1024)`, which stay as they are in the path.
@@ -183,6 +201,64 @@ On `Amp` and `Cab`, `Doubling` turns doubling on, and `DoubleMode` true means Sw
 
 `Path Mix: A <Switch> B` on a footswitch mutes one path of a split routing, and an expression pedal can crossfade the paths with `Mix > A <Crossfade> B` (User Guide p.15).
 
+## Expression pedal
+
+The built-in pedal has two sides, A and B, swapped with its toe switch, and four boxes per side. They're on `/Evil/Engine/Pedal1` (A) and `/Evil/Engine/Pedal2` (B), and are saved with the rig (User Guide p.30, p.33). Read on a Flex Prime at `5.2.0.2a405ee`:
+
+| Key | Object | Meaning |
+|---|---|---|
+| `Module<n>`, `Param<n>` | Both | Box `n` (1-4): a module name and a parameter name, or `Unassigned` and empty |
+| `Min<n>`, `Max<n>` | Both | The range, normalized 0-1 for 0-100% of the parameter's range |
+| `AssignmentColour<n>` | Both | -1 to 13 |
+| `ModuleList<n>` | Both | Read-only: the modules box `n` can use. The loaded chain's blocks, plus `Input`, `Output`, `Looper` and `Drum Machine` |
+| `AutoEngageMode`, `AutoEngageDelay` | Both | Auto-Engage off position (`TOE UP`, `TOE DOWN`, `STOP`) and off delay, 0-5000 ms normalized |
+| `SlotIsControlled<slot>` | Both | Whether this side controls chain slot 1-14. The editor only reads it |
+| `PedalMode` | Pedal1 | `Classic`, `Advanced` or `Auto-Engage`, shared by both sides |
+| `PedalAssignment` | Pedal1 | The selected side: `false` A, `true` B |
+| `PedalAssignmentEdit` | Pedal1 | The side the editor is showing |
+| `ExternalPedalMode` | Pedal1 | Going by the editor's code, when this is on, side B is the external pedal |
+
+`Pedal2` has no `PedalMode`, `PedalAssignment`, `PedalAssignmentEdit` or `ExternalPedalMode`. The editor writes `PedalMode` on `Pedal1` for both sides, and on `Pedal3` for the external pedal's sides C and D. `Pedal3` and `Pedal4` returned 404 on the tested pedal, which had no external pedal connected.
+
+The editor assigns a box by writing `Module<n>`, waiting for that write, then writing `Param<n>`. It writes `Min<n>` and `Max<n>` as percent / 100, and `AutoEngageMode` and `AutoEngageDelay` on the side being edited. It never writes `PedalAssignment`, `PedalAssignmentEdit`, `ExternalPedalMode` or `SlotIsControlled<n>`, so this server doesn't either. `Rig.RigCurPedalAB` probably stores the saved side (untested); the editor doesn't use it.
+
+`paramList` takes `[zero-based box, module name]` and returns that module's parameter names, as the editor's menu shows them, like `Gate Thresh` on `Input`. It returned the same list for boxes 0-3, and an empty list for blocks that aren't in the loaded chain.
+
+**`paramList` isn't a pure read.** On a Flex Prime at `5.2.0.2a405ee`, a clean saved rig reported `dirty: false` for 2 seconds, then `dirty: true` within 0.5 seconds of one `paramList` call, and stayed that way. Nothing in the rig had changed. This was seen once. So this server only calls it with writes on, and doesn't count it as its own edit, since the pedal flags it.
+
+Modes, from the User Guide (p.33):
+
+- **Classic:** one box per side. Selecting the other side bypasses this side's parameter. Parameters in this mode are locked elsewhere on the pedal.
+- **Advanced:** four boxes per side, which move together. Selecting the other side leaves them at their maximum.
+- **Auto-Engage:** two boxes per side, bypassed when the pedal reaches its off position, after the off delay.
+
+## Tempo
+
+`/Evil/Engine/Patch/Rig` holds the rig's tempo (User Guide p.30):
+
+| Key | Meaning |
+|---|---|
+| `TempoFromMaster` | `false` Fixed, `true` Current. The schema names them `["Fixed", "Current"]` |
+| `Tempo` | The rig's own BPM, 30-240 normalized: `(bpm - 30) / 210`. Grid 0.01 BPM |
+
+The editor writes `Rig.Tempo` while the rig is Fixed. When it's Current, it shows and writes `Tempo` on `/Evil/Engine/Tempo`, the global tempo, which this server only reads. `TempoMaj` and `TempoSub` are also there and unused here.
+
+## Tone3000
+
+Since firmware 5.1.0, the pedal can download NAM captures from Tone3000 itself. The editor drives it through `/Evil/API/Tone3000`, whose `isLoggedIn` and `loginStep` show its sign-in. Every method returns a JSON string of `{success, result, errorMessage}`.
+
+| Method | Arguments | Used here |
+|---|---|---|
+| `searchTones` | A JSON string: `filters` (`architecture` 1 or 2, `calibrated`, `gear`, `sizes`), `page`, `pageSize` (25 in the editor), `query`, `sortMode` (0 trending, 1 newest, 2 oldest, 3 most downloads), `feedMode` `"browse"` | Read |
+| `fetchModels` | A JSON string of `{toneId, architecture}`. The editor fetches architectures 1 and 2 | Read |
+| `downloadModelToDevice` | `[model id, model URL, name]` | Write |
+| `startLogin`, `startLoginGetAuthUrl`, `completeLogin`, `logout`, `getCurrentUser` | Sign-in | No |
+| `downloadModelForDemo`, `startDemo`, `stopDemo` | Previews a model live | No |
+
+A search result's tones have `id`, `title`, `url`, `gear`, `format`, `makes`, `tags`, `license`, model counts and `description`. A model has `id`, `name`, `calibrated` and a `url` on `tone3000.com`. `gear` filters take `amp`, `full-rig`, `pedal` and `outboard`, and `sizes` take `standard`, `lite`, `feather` and `nano`.
+
+Downloads go to `Neural Amp Modeler/Tone 3000`. Before downloading, the editor lists that folder with `FileAccess/ls` and refuses a name already there, ignoring case and extension. It replaces `<>:"/\|?*` in the name with `X` and cuts it to 200 characters. `download_tone3000_model` does the same, takes the URL from `fetchModels` rather than from its caller, and counts the download as done once the folder lists the file.
+
 ## Global settings
 
 Global settings are on `/Evil/Engine/Settings/General`. They affect every rig, and this server only reads them. The object's own `labels` and `order` tie each key to the setting named in the User Guide (p.58):
@@ -200,7 +276,7 @@ Global settings are on `/Evil/Engine/Settings/General`. They affect every rig, a
 
 - **Rigs:** `loadRig`, `loadRigConfirm`, `saveRig`, `saveRigAs`, `renameRig`, `deleteRig`, `makeNewRig`
 - **Setlists:** `loadSetlist`, `saveSetlist`, `deleteSetlist`
-- **Cloud and Tone3000:** `uploadRig`, `uploadClone`, `downloadRig`, `downloadModelToDevice`
+- **Cloud and Tone3000:** `uploadRig`, `uploadClone`, `downloadRig`, `downloadModelToDevice`, which `download_tone3000_model` calls with its checks, and `startDemo`, which changes the sound
 - **Drums:** `togglePlay`
 
 `loadRigConfirm` on a rig with unsaved edits doesn't load anything, though it still returns `true`. It sets `displayDialog` on `/Evil/API/RigSaveDialog`, and the editor then calls `save`, `saveRigAs`, `discard` or `cancel`. `discard` throws away the unsaved rig and finishes the load. This server doesn't expose those calls, and its `load_rig` refuses unsaved rigs first. The dialog later cleared by itself in one test.

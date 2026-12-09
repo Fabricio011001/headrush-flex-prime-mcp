@@ -15,7 +15,8 @@ from headrush_mcp.client import (
     PolicyError,
     block_path,
 )
-from headrush_mcp.rigs import _wire_step, apply_rig, find_mismatches, footswitch_values
+from headrush_mcp.rigs import apply_rig, find_mismatches, footswitch_values
+from headrush_mcp.units import _wire_step
 
 SPEC = {
     "name": "New Rig",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from math import log, sqrt
+from dataclasses import dataclass, field
 from typing import Any
 
 from .client import (
@@ -16,26 +16,22 @@ from .client import (
     RIGS,
     HeadRushClient,
     HeadRushError,
-    PolicyError,
     block_path,
 )
+from .controls import (
+    ASSIGNMENTS,
+    MODE_LIMITS,
+    check_assignment,
+    check_tempo,
+    expression_problems,
+    expression_writes,
+    read_expression,
+    read_tempo,
+    tempo_writes,
+)
+from .units import _wire_step, shown_values, wire_values
 
 _TOLERANCE = 0.002
-_EXPONENTIAL = 6
-_REVERB_TIME = 10
-_INFINITE_AT = 0.9900000095367432  # The editor's Math.fround(.99): above this shows as Inf.
-# The official editor's curves by normalizeAlgo, as (0-1 to displayed, displayed to 0-1).
-# 0 is linear. Reverb time (10) only holds up to _INFINITE_AT, so check for Inf first.
-_CURVES: dict[int, tuple[Callable[[float, float, float], float], ...]] = {
-    0: (lambda v, lo, hi: lo + (hi - lo) * v, lambda d, lo, hi: (d - lo) / (hi - lo)),
-    5: (lambda v, lo, hi: lo + (hi - lo) * v * v, lambda d, lo, hi: sqrt((d - lo) / (hi - lo))),
-    _EXPONENTIAL: (
-        lambda v, lo, hi: lo * (hi / lo) ** v,
-        lambda d, lo, hi: log(d / lo) / log(hi / lo),
-    ),
-    _REVERB_TIME: (lambda v, lo, hi: (0.45 + v) / (1 - v), lambda d, lo, hi: (d - 0.45) / (1 + d)),
-}
-_RANGE_SLACK = 1e-5  # Schema limits are 32-bit floats, so 3.2 can be just under a 3.2 minimum.
 _ATTEMPTS = 6
 _SETTLE_SECONDS = 1.5
 MIDI_OUT = "MIDI Out"
@@ -48,10 +44,26 @@ _MAX_COLOUR = 13
 _SCENE_STATES = {"on": 1, "off": 2, "nochange": _NO_CHANGE}
 _SCENE_SIDES = {"A": 1, "B": 2, "nochange": _NO_CHANGE}
 _SPEC_HELP = "See get_rig_spec_format for the format."
-_SPEC_KEYS = {"name", "routing", "mix", "display_mix", "blocks", "footswitches"}
-_BLOCK_KEYS = {"slot", "block", "params", "display_params"}
-_STOMP_KEYS = {"module", "operation", "name", "mode"}
+_SPEC_KEYS = {
+    "name", "routing", "mix", "display_mix", "blocks", "footswitches", "tempo", "expression", "about",
+}
+_BLOCK_KEYS = {"slot", "block", "params", "display_params", "notes"}
+_STOMP_KEYS = {"module", "operation", "name", "mode", "notes"}
 _SCENE_KEYS = {"name", "blocks", "doubling", "path", "presets", "color"}
+# What a spec can record about the tone it recreates. None of it is written to the pedal.
+_ABOUT_KEYS = {"artist", "song", "version", "summary", "original_gear", "guitar", "corrections", "sources"}
+_ABOUT_TEXT = ("artist", "song", "version", "summary")
+_GEAR_KEYS = {"item", "gear", "certainty", "source"}
+_GUITAR_KEYS = {"pickup", "volume", "tone", "notes"}
+_CORRECTION_KEYS = {"problem", "fix"}
+_SOURCE_KEYS = {"title", "url", "supports"}
+# How sure a fact about the original gear is: from the artist or their crew, from other
+# sources, a technical approximation, or a guess.
+CERTAINTY = ("confirmed", "secondary", "approximation", "hypothesis")
+_FAILED = object()
+_EXPRESSION_KEYS = {"mode", "A", "B"}
+_PEDAL_SIDE_KEYS = {"assignments", "off_position", "off_delay_ms"}
+_ASSIGNMENT_KEYS = {"module", "param", "min", "max", "color"}
 
 ROUTINGS = [
     {"routing": 0, "name": "Straight Path", "before_split": "1-14", "path_a": None, "path_b": None, "after_mix": None},
@@ -98,46 +110,27 @@ def apply_rig(
     else:
         client.require_clean()
 
-    types = client.get_properties(BLOCKS)["ModuleTypes"]
-    wanted = {entry["slot"]: entry for entry in spec["blocks"]}
-    chain_values: dict[str, Any] = {"Routing": spec.get("routing", 0)}
-    for slot in range(1, 15):
-        block = wanted[slot]["block"] if slot in wanted else "Empty Slot"
-        if block not in types:
-            raise HeadRushError(f"Unknown block: {block}")
-        chain_values[f"ModuleType{slot}"] = types.index(block)
-    for block in sorted({entry["block"] for entry in spec["blocks"]}):
-        client.require_block_object(block)
-
     # Everything that can be refused is checked before the pedal changes.
-    client.validate_values(CHAIN, chain_values)
-    params = {
-        entry["slot"]: _merged_params(
-            client, block_path(entry["block"]), entry.get("params"), entry.get("display_params")
-        )
-        for entry in spec["blocks"]
-    }
-    mix = _merged_params(client, block_path("Mix"), spec.get("mix"), spec.get("display_mix"))
-    switch_values = footswitch_values(spec)
-    for values in switch_values:
-        client.validate_values(FOOTSWITCH, values)
-    scenes = [s["scene"] for s in spec.get("footswitches", {}).values() if "scene" in s]
-    for scene in scenes:
-        check_scene_presets(client, scene)
+    plan = plan_rig(client, spec)
+    expression, scenes = plan.expression, plan.scenes
 
     if not resume_draft and client.call(RIGS, "makeNewRigConfirm", [-1]) is False:
         raise HeadRushError("The device refused to create a new rig")
     client.own_draft = True
 
-    expected: list[tuple[str, dict[str, Any]]] = [(CHAIN, chain_values)]
+    expected: list[tuple[str, dict[str, Any]]] = [(CHAIN, plan.chain)]
     for entry in spec["blocks"]:
-        if params[entry["slot"]]:
-            expected.append((block_path(entry["block"]), params[entry["slot"]]))
-    if mix:
-        expected.append((block_path("Mix"), mix))
-    expected += [(FOOTSWITCH, values) for values in switch_values]
+        if plan.params[entry["slot"]]:
+            expected.append((block_path(entry["block"]), plan.params[entry["slot"]]))
+    if plan.mix:
+        expected.append((block_path("Mix"), plan.mix))
+    expected += [(FOOTSWITCH, values) for values in plan.switches]
+    expected += plan.controls  # After the chain, since the expression pedal can only use its blocks.
 
     mismatches = _write_until_stable(client, expected, sleep)
+    if expression is not None and not mismatches:
+        # The pedal only lists a block's expression parameters once it's in the chain.
+        mismatches = expression_problems(client, expression)
     saved = False
     if save and not mismatches:
         saved = client.save_as_new(name, sleep)
@@ -148,14 +141,253 @@ def apply_rig(
         warnings.append(
             f"The pedal didn't confirm saving '{name}'. Check list_rigs before trying again."
         )
-    return {
+    result = {
         "name": name,
         "saved": saved,
         "mismatches": mismatches,
         "warnings": warnings,
         "chain": client.current_chain(),
-        "status": client.status(),
     }
+    if "tempo" in spec:
+        result["tempo"] = read_tempo(client)
+    if expression is not None:
+        result["expression"] = read_expression(client)
+        warnings += result["expression"]["warnings"]
+    result["status"] = client.status()
+    return result
+
+
+@dataclass
+class RigPlan:
+    """The writes a spec makes, checked against the pedal. Making one writes nothing."""
+
+    chain: dict[str, Any]
+    params: dict[int, dict[str, Any]] = field(default_factory=dict)
+    mix: dict[str, Any] = field(default_factory=dict)
+    switches: list[dict[str, Any]] = field(default_factory=list)
+    scenes: list[dict[str, Any]] = field(default_factory=list)
+    controls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    expression: dict[str, dict[str, Any]] | None = None
+
+
+def plan_rig(
+    client: HeadRushClient, spec: dict[str, Any], problems: list[str] | None = None
+) -> RigPlan:
+    """Check a well-formed spec against the pedal and work out its writes, using only reads.
+
+    Stops at the first problem. With a `problems` list, it adds each problem to the list and
+    carries on, so one call reports them all, and leaves the parts with problems out of the plan.
+    """
+
+    def attempt(check: Callable[..., Any], *args: Any) -> Any:
+        if problems is None:
+            return check(*args)
+        try:
+            return check(*args)
+        except HeadRushError as exc:
+            problems.append(str(exc))
+            return _FAILED
+
+    types = client.get_properties(BLOCKS)["ModuleTypes"]
+    wanted = {entry["slot"]: entry for entry in spec["blocks"]}
+    plan = RigPlan(chain={"Routing": spec.get("routing", 0)})
+    for slot in range(1, 15):
+        block = wanted[slot]["block"] if slot in wanted else EMPTY_SLOT
+        if block in types:
+            plan.chain[f"ModuleType{slot}"] = types.index(block)
+        else:
+            attempt(_refuse, f"Unknown block: {block}. list_blocks has the names on this pedal.")
+    placeable = set()
+    for block in sorted({entry["block"] for entry in spec["blocks"]} & set(types)):
+        if attempt(client.require_block_object, block) is not _FAILED:
+            placeable.add(block)
+    attempt(client.validate_values, CHAIN, plan.chain)
+    for entry in spec["blocks"]:
+        if entry["block"] in placeable:
+            values = attempt(
+                _merged_params,
+                client,
+                block_path(entry["block"]),
+                entry.get("params"),
+                entry.get("display_params"),
+            )
+            if values is not _FAILED:
+                plan.params[entry["slot"]] = values
+    mix = attempt(_merged_params, client, block_path("Mix"), spec.get("mix"), spec.get("display_mix"))
+    if mix is not _FAILED:
+        plan.mix = mix
+    switches = attempt(footswitch_values, spec)
+    for values in [] if switches is _FAILED else switches:
+        if attempt(client.validate_values, FOOTSWITCH, values) is not _FAILED:
+            plan.switches.append(values)
+    plan.scenes = [s["scene"] for s in spec.get("footswitches", {}).values() if "scene" in s]
+    for scene in plan.scenes:
+        attempt(check_scene_presets, client, scene)
+    if "tempo" in spec:
+        tempo = attempt(tempo_writes, client, spec["tempo"])
+        if tempo is not _FAILED:
+            plan.controls.append(tempo)
+    if "expression" in spec:
+        plan.expression = parse_expression(spec["expression"])
+        writes = attempt(expression_writes, client, spec["expression"].get("mode"), plan.expression)
+        if writes is not _FAILED:
+            plan.controls += writes
+    return plan
+
+
+def check_rig(client: HeadRushClient, spec: Any) -> dict[str, Any]:
+    """Check a spec as create_rig would, and show what it would build. Nothing is written.
+
+    `problems` would make create_rig refuse the spec, and `blocked_by` is pedal state that
+    would stop it now, like unsaved edits. `unchecked` lists what only building can confirm.
+    """
+    result: dict[str, Any] = {
+        "ok": False, "problems": [], "blocked_by": [], "warnings": [], "unchecked": [], "plan": None,
+    }
+    try:
+        if not isinstance(spec, dict):
+            raise HeadRushError(f"A spec must be a JSON object. {_SPEC_HELP}")
+        _check_spec(spec)
+    except HeadRushError as exc:
+        result["problems"].append(str(exc))
+        return result
+    client.get_properties(RIGS)  # An unreachable pedal is one error, not one per check.
+    problems: list[str] = result["problems"]
+    try:
+        client.require_new_name(spec["name"])
+    except HeadRushError as exc:
+        problems.append(str(exc))
+    try:
+        client.require_clean()
+    except HeadRushError as exc:
+        result["blocked_by"].append(str(exc))
+    plan = plan_rig(client, spec, problems)
+    result["ok"] = not problems and not result["blocked_by"]
+    result["warnings"] = _plan_warnings(client, spec, plan)
+    result["unchecked"] = _unchecked(spec)
+    result["plan"] = _describe_plan(client, spec, plan)
+    return result
+
+
+def _refuse(message: str) -> None:
+    raise HeadRushError(message)
+
+
+def _plan_warnings(client: HeadRushClient, spec: dict[str, Any], plan: RigPlan) -> list[str]:
+    """Explain settings in a spec that the pedal would accept but that wouldn't do anything."""
+    warnings = []
+    switching = any(
+        values.get("Doubling") is True and values.get("DoubleMode") is True
+        for values in plan.params.values()
+    )
+    for number, switch in sorted(spec.get("footswitches", {}).items()):
+        scene = switch.get("scene") or {}
+        if scene.get("doubling", "nochange") != "nochange" and not switching:
+            warnings.append(
+                f"Scene {scene['name']} (footswitch {number}) sets 'doubling', but no Amp or Cab "
+                "in the spec has Doubling on with DoubleMode set to Switch, so it does nothing."
+            )
+        if scene.get("path", "nochange") != "nochange" and not spec.get("routing"):
+            warnings.append(
+                f"Scene {scene['name']} (footswitch {number}) sets 'path', which does nothing on "
+                "a Straight Path routing."
+            )
+    return warnings + auto_assign_warnings(client)
+
+
+def _unchecked(spec: dict[str, Any]) -> list[str]:
+    unchecked = []
+    sides = (spec.get("expression") or {}).items()
+    if any(
+        isinstance(config, dict)
+        and any(a.get("module") != UNASSIGNED for a in config.get("assignments") or [])
+        for side, config in sides
+        if side in ("A", "B")
+    ):
+        unchecked.append(
+            "Expression pedal modules and parameters: the pedal only lists them once the blocks "
+            "are in the chain, so create_rig checks them before saving."
+        )
+    unchecked.append("How it sounds: values can be checked, but only listening can judge the tone.")
+    return unchecked
+
+
+def _describe_plan(client: HeadRushClient, spec: dict[str, Any], plan: RigPlan) -> dict[str, Any]:
+    """Show what a spec would build, with values in the units the pedal displays."""
+    routing = spec.get("routing", 0)
+    chain = []
+    for entry in sorted(spec["blocks"], key=lambda entry: entry["slot"]):
+        item: dict[str, Any] = {"slot": entry["slot"], "block": entry["block"]}
+        if plan.params.get(entry["slot"]):
+            item["params"] = shown_values(client, block_path(entry["block"]), plan.params[entry["slot"]])
+        if "notes" in entry:
+            item["notes"] = entry["notes"]
+        chain.append(item)
+    described: dict[str, Any] = {
+        "name": spec["name"],
+        "routing": next((r["name"] for r in ROUTINGS if r["routing"] == routing), routing),
+        "chain": chain,
+    }
+    if plan.mix:
+        described["mix"] = shown_values(client, block_path("Mix"), plan.mix)
+    for key in ("footswitches", "tempo", "expression"):
+        if key in spec:
+            described[key] = spec[key]
+    return described
+
+
+def _check_text(value: Any, where: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise HeadRushError(f"{where} must be non-empty text: {value!r}")
+
+
+def _check_url(value: Any, where: str) -> None:
+    if not isinstance(value, str) or not value.startswith("https://") or len(value) <= len("https://"):
+        raise HeadRushError(f"{where} must be an https:// link: {value!r}")
+
+
+def _check_entries(entries: Any, allowed: set[str], required: tuple[str, ...], where: str) -> list[dict[str, Any]]:
+    if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+        raise HeadRushError(f"{where} must be a list of objects. {_SPEC_HELP}")
+    for number, entry in enumerate(entries, 1):
+        _check_keys(entry, allowed, f"{where} {number}")
+        for key in required:
+            _check_text(entry.get(key), f"{where} {number} '{key}'")
+    return entries
+
+
+def check_about(about: Any) -> None:
+    """Check what a spec records about the tone it recreates. Nothing in it reaches the pedal."""
+    if not isinstance(about, dict):
+        raise HeadRushError(f"about must be an object. {_SPEC_HELP}")
+    _check_keys(about, _ABOUT_KEYS, "about")
+    for key in _ABOUT_TEXT:
+        if key in about:
+            _check_text(about[key], f"about '{key}'")
+    for number, gear in enumerate(
+        _check_entries(about.get("original_gear", []), _GEAR_KEYS, ("item", "gear"), "about original_gear"), 1
+    ):
+        if gear.get("certainty") not in CERTAINTY:
+            raise HeadRushError(
+                f"about original_gear {number} needs a 'certainty' of {list(CERTAINTY)}: "
+                f"{gear.get('certainty')!r}"
+            )
+        if "source" in gear:
+            _check_url(gear["source"], f"about original_gear {number} 'source'")
+    guitar = about.get("guitar", {})
+    if not isinstance(guitar, dict):
+        raise HeadRushError(f"about guitar must be an object. {_SPEC_HELP}")
+    _check_keys(guitar, _GUITAR_KEYS, "about guitar")
+    for key, value in guitar.items():
+        if not str(key).startswith("_"):
+            _check_text(value, f"about guitar '{key}'")
+    _check_entries(about.get("corrections", []), _CORRECTION_KEYS, ("problem", "fix"), "about corrections")
+    for number, source in enumerate(
+        _check_entries(about.get("sources", []), _SOURCE_KEYS, ("title",), "about sources"), 1
+    ):
+        _check_url(source.get("url"), f"about sources {number} 'url'")
+        if "supports" in source:
+            _check_text(source["supports"], f"about sources {number} 'supports'")
 
 
 def _check_keys(found: Any, allowed: set[str], where: str) -> None:
@@ -167,13 +399,60 @@ def _check_keys(found: Any, allowed: set[str], where: str) -> None:
         )
 
 
-def check_scene(number: Any, scene: Any, require_blocks: bool = True) -> None:
-    """Reject a malformed scene with a readable reason, before touching the pedal."""
+def parse_expression(expression: Any) -> dict[str, dict[str, Any]]:
+    """Check a spec's expression pedal settings, and number each side's assignments from 1.
+
+    Assignments are positional, so one meant for box 2 needs an `Unassigned` entry before it.
+    """
+    if not isinstance(expression, dict):
+        raise HeadRushError(f"expression must be an object. {_SPEC_HELP}")
+    _check_keys(expression, _EXPRESSION_KEYS, "expression")
+    mode = expression.get("mode")
+    if mode is not None and mode not in MODE_LIMITS:
+        raise HeadRushError(f"Expression mode must be one of {list(MODE_LIMITS)}: {mode!r}")
+    sides: dict[str, dict[str, Any]] = {}
+    for side in ("A", "B"):
+        if side not in expression:
+            continue
+        config = expression[side]
+        if not isinstance(config, dict):
+            raise HeadRushError(f"Expression pedal {side} must be an object. {_SPEC_HELP}")
+        _check_keys(config, _PEDAL_SIDE_KEYS, f"expression pedal {side}")
+        assignments = config.get("assignments", [])
+        if not isinstance(assignments, list) or len(assignments) > ASSIGNMENTS:
+            raise HeadRushError(
+                f"Expression pedal {side} 'assignments' must be a list of up to {ASSIGNMENTS}"
+            )
+        if assignments and mode is None:
+            raise HeadRushError(
+                "expression needs a 'mode' when it assigns anything, since each mode uses a "
+                f"different number of assignments: {MODE_LIMITS}"
+            )
+        numbered = {}
+        for number, assignment in enumerate(assignments, 1):
+            if not isinstance(assignment, dict):
+                raise HeadRushError(f"Expression pedal {side} assignment {number} must be an object")
+            _check_keys(assignment, _ASSIGNMENT_KEYS, f"expression pedal {side} assignment {number}")
+            check_assignment(side, number, assignment, mode)
+            numbered[number] = assignment
+        sides[side] = {**config, "assignments": numbered}
+    return sides
+
+
+def check_scene(
+    number: Any, scene: Any, require_blocks: bool = True, in_spec: bool = False
+) -> None:
+    """Reject a malformed scene with a readable reason, before touching the pedal.
+
+    In a spec, a scene can also have `notes`, which aren't written to the pedal.
+    """
     if str(number) not in {"1", "2", "3", "4", "5", "6"}:
         raise HeadRushError(f"Footswitch must be 1-6: {number!r}")
     if not isinstance(scene, dict):
         raise HeadRushError(f"Scene on footswitch {number} must be an object. {_SPEC_HELP}")
-    _check_keys(scene, _SCENE_KEYS, f"scene (footswitch {number})")
+    _check_keys(scene, _SCENE_KEYS | {"notes"} if in_spec else _SCENE_KEYS, f"scene (footswitch {number})")
+    if "notes" in scene:
+        _check_text(scene["notes"], f"Scene on footswitch {number} 'notes'")
     if not scene.get("name"):
         raise HeadRushError(f"Scene on footswitch {number} needs 'name' and 'blocks'")
     blocks = scene.get("blocks")
@@ -231,97 +510,9 @@ def auto_assign_warnings(client: HeadRushClient) -> list[str]:
     if not auto:
         return []
     return [
-        "Auto Assign Footswitches is on in Global Settings > General, so the pedal may have "
-        "assigned a newly placed block to a free footswitch. Check get_footswitches."
+        "Auto Assign Footswitches is on in Global Settings > General, so the pedal can assign "
+        "newly placed blocks to free footswitches. Check get_footswitches after building."
     ]
-
-
-def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _usable_curve(schema: dict[str, Any]) -> tuple[Any, float, float] | None:
-    """Return a number's curve and displayed range, or None if it can't be converted."""
-    curve = _CURVES.get((schema.get("x-options") or {}).get("normalizeAlgo") or 0)
-    low, high = schema.get("minimum"), schema.get("maximum")
-    if curve is None or not _is_number(low) or not _is_number(high) or low == high:
-        return None
-    if curve is _CURVES[_EXPONENTIAL] and (low <= 0 or high <= 0):
-        return None
-    return curve, low, high
-
-
-def to_display(schema: dict[str, Any], value: Any) -> Any:
-    """Show a stored value as the pedal does: a number with its unit, or an option's name.
-
-    A number with a curve this server doesn't know stays as its 0-1 value.
-    """
-    options = schema.get("x-options") or {}
-    names = options.get("strings") or []
-    if schema.get("type") == "boolean":
-        return names[int(value)] if isinstance(value, bool) and len(names) == 2 else value
-    if schema.get("type") == "integer":
-        return names[value] if isinstance(value, int) and 0 <= value < len(names) else value
-    if schema.get("type") != "number" or not _is_number(value):
-        return value
-    if options.get("normalizeAlgo") == _REVERB_TIME and value > _INFINITE_AT:
-        return "Inf"
-    usable = _usable_curve(schema)
-    if usable is None:
-        return value
-    curve, low, high = usable
-    shown = curve[0](value, low, high)
-    try:
-        return options["format"] % shown
-    except (KeyError, TypeError, ValueError):  # Some firmware formats, like "%.0f %", are invalid.
-        return f"{round(shown, 2):g}"
-
-
-def to_wire(path: str, key: str, value: Any, schema: dict[str, Any] | None) -> Any:
-    """Turn a displayed value into what the pedal stores. Refuses what it can't convert."""
-    if schema is None:
-        return value  # set_properties reports the unknown name.
-    where = f"{path}.{key}"
-    options = schema.get("x-options") or {}
-    names = options.get("strings") or []
-    if schema.get("type") == "boolean" and isinstance(value, str):
-        if len(names) != 2 or names.count(value) != 1:
-            raise PolicyError(f"'{value}' isn't an option of {where}. Use its name from describe_block.")
-        return bool(names.index(value))
-    if schema.get("type") == "integer" and names:
-        # Option names can be digits, so "2" can be index 1: a number here means a name too.
-        if names.count(str(value)) != 1:
-            raise PolicyError(f"'{value}' isn't an option of {where}. Use its name from describe_block.")
-        return names.index(str(value))
-    if schema.get("type") != "number":
-        return value
-    if options.get("normalizeAlgo") == _REVERB_TIME and str(value).lower() == "inf":
-        return 1.0
-    usable = _usable_curve(schema)
-    if usable is None:
-        raise PolicyError(f"Can't convert {where} from displayed units. Use its 0-1 value.")
-    if not _is_number(value):
-        raise PolicyError(f"Invalid value {value!r} for {where}: expected a number")
-    curve, low, high = usable
-    bottom, top = min(low, high), max(low, high)
-    slack = (top - bottom) * _RANGE_SLACK
-    if not bottom - slack <= value <= top + slack:
-        raise PolicyError(f"{where} must be between {bottom:g} and {top:g}: {value!r}")
-    inside = min(max(value, bottom), top)
-    return float(min(max(curve[1](inside, low, high), 0.0), 1.0))
-
-
-def display_values(client: HeadRushClient, path: str) -> dict[str, Any]:
-    """Read an object's values as the pedal displays them."""
-    values = client.get_properties(path)
-    properties = client.get_meta(path).get("properties") or {}
-    return {key: to_display(properties.get(key) or {}, value) for key, value in values.items()}
-
-
-def wire_values(client: HeadRushClient, path: str, values: dict[str, Any]) -> dict[str, Any]:
-    """Convert displayed values to stored ones, using the object's schema."""
-    properties = client.get_meta(path).get("properties") or {}
-    return {key: to_wire(path, key, value, properties.get(key)) for key, value in values.items()}
 
 
 def _merged_params(
@@ -400,6 +591,8 @@ def _check_spec(spec: dict[str, Any]) -> None:
         if not isinstance(entry, dict) or "slot" not in entry or "block" not in entry:
             raise HeadRushError(f"Each block needs 'slot' and 'block': {entry!r}")
         _check_keys(entry, _BLOCK_KEYS, f"block ({entry['block']})")
+        if "notes" in entry:
+            _check_text(entry["notes"], f"Block {entry['block']} 'notes'")
         if not isinstance(entry["slot"], int) or not 1 <= entry["slot"] <= 14:
             raise HeadRushError(f"Slot must be 1-14: {entry['slot']!r}")
         slots.append(entry["slot"])
@@ -412,13 +605,21 @@ def _check_spec(spec: dict[str, Any]) -> None:
             raise HeadRushError(f"Footswitch {number} must be an object. {_SPEC_HELP}")
         if "scene" in switch:
             _check_keys(switch, {"scene"}, f"footswitch {number}")
-            check_scene(number, switch["scene"])
+            check_scene(number, switch["scene"], in_spec=True)
         elif "module" in switch:
             _check_keys(switch, _STOMP_KEYS, f"footswitch {number}")
+            if "notes" in switch:
+                _check_text(switch["notes"], f"Footswitch {number} 'notes'")
             if switch["module"] == MIDI_OUT:
                 raise HeadRushError("MIDI Out can't be assigned here. Do that on the pedal.")
         else:
             raise HeadRushError(f"Footswitch {number} needs 'module' or 'scene'")
+    if "tempo" in spec:
+        check_tempo(spec["tempo"])
+    if "expression" in spec:
+        parse_expression(spec["expression"])
+    if "about" in spec:
+        check_about(spec["about"])
 
 
 def _scene_values(
@@ -493,27 +694,6 @@ def _write_until_stable(
         if not pending:
             return []
     return find_mismatches(client, expected, steps)
-
-
-def _wire_step(schema: dict[str, Any], wanted: float) -> float | None:
-    """Return one grid step around a 0-1 value, in 0-1 units, or None if it can't be worked out.
-
-    The schema's grid is in displayed units, such as 0.1 dB, so it depends on the range and curve.
-    """
-    options = schema.get("x-options") or {}
-    grid = options.get("grid")
-    usable = _usable_curve(schema)
-    if usable is None or not _is_number(grid) or grid <= 0:
-        return None
-    if options.get("normalizeAlgo") == _REVERB_TIME and wanted > _INFINITE_AT:
-        return None
-    (from_wire, from_display), low, high = usable
-    bottom, top = min(low, high), max(low, high)  # Some ranges run backwards, like 3 to -3.
-    display = from_wire(wanted, low, high)
-    return max(
-        abs(from_display(min(display + grid, top), low, high) - wanted),
-        abs(from_display(max(display - grid, bottom), low, high) - wanted),
-    )
 
 
 def _steps(

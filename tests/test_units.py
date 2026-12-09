@@ -17,7 +17,8 @@ from headrush_mcp.client import (
     PolicyError,
     block_path,
 )
-from headrush_mcp.rigs import _wire_step, apply_rig, to_display, to_wire
+from headrush_mcp.rigs import apply_rig
+from headrush_mcp.units import _wire_step, to_display, to_wire
 
 
 def number(low, high, fmt="%.1f dB", algo=None, grid=0.1):
