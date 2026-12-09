@@ -1,0 +1,306 @@
+{
+  "_comment": "Built to work at home and with a real amp: the gain comes from a drive pedal, and the amp and cab are one NAM block, so with a real amp you turn off only that block.",
+  "name": "Like a Stone - Audioslave",
+  "routing": 0,
+  "tempo": 108,
+  "about": {
+    "artist": "Audioslave",
+    "song": "Like a Stone",
+    "version": "Studio recording, Audioslave (2002)",
+    "summary": "A mid-gain Marshall crunch for the riff, verses and chorus, with a tremolo on the verses by one secondary account. The solo is a Whammy two octaves up on a delay timed to the beat, with a level boost. Morello's gain comes from his amp, but here a Marshall-style drive pedal makes it, so the same rig works into a clean real amp with the NAM block off.",
+    "original_gear": [
+      {
+        "item": "Guitar",
+        "gear": "The Soul Power Strat: Seymour Duncan Hot Rails, a kill switch and a locking trem. Morello names Like a Stone among the songs he used it on",
+        "certainty": "confirmed",
+        "source": "https://guitarworld.com/features/tom-morello-soul-power-strat"
+      },
+      {
+        "item": "Amp",
+        "gear": "Marshall JCM800 2205 50 W head, his main amp since the late 80s, with knob positions he marked once and kept. No numbers published by him",
+        "certainty": "confirmed",
+        "source": "https://www.premierguitar.com/articles/Tom_Morello_Interview"
+      },
+      {
+        "item": "Channel",
+        "gear": "Only the overdrive channel, rolling back the guitar's volume for cleaner parts",
+        "certainty": "secondary",
+        "source": "https://guitargearfinder.com/guides/tom-morello-guitar-gear-rig-audioslave/"
+      },
+      {
+        "item": "Cab",
+        "gear": "Peavey 4x12",
+        "certainty": "confirmed",
+        "source": "https://www.premierguitar.com/articles/Tom_Morello_Interview"
+      },
+      {
+        "item": "Solo pitch",
+        "gear": "DigiTech WH-1 Whammy, two octaves up, rocked toe-down on each note",
+        "certainty": "secondary",
+        "source": "https://www.bonedo.de/artikel/sound-workshop-gitarre-16-audioslave-like-a-stone-solo"
+      },
+      {
+        "item": "Solo delay",
+        "gear": "Boss DD-series delay (DD-2 in 2008; DD-3 in later rundowns), repeats about a beat later",
+        "certainty": "secondary",
+        "source": "https://guitargearfinder.com/guides/tom-morello-guitar-gear-rig-audioslave/"
+      },
+      {
+        "item": "Solo boost",
+        "gear": "DOD FX40B graphic EQ used as a boost for solos",
+        "certainty": "confirmed",
+        "source": "https://www.premierguitar.com/articles/Tom_Morello_Interview"
+      },
+      {
+        "item": "Verse tremolo",
+        "gear": "Boss TR-2, named as the effect used in Like a Stone by one rundown; not in Morello's own words",
+        "certainty": "secondary",
+        "source": "https://guitargearfinder.com/guides/tom-morello-guitar-gear-rig-audioslave/"
+      },
+      {
+        "item": "Effects placement",
+        "gear": "Tremolo, wah, Whammy, delay and boost in the amp's effects loop, after the preamp distortion",
+        "certainty": "secondary",
+        "source": "https://guitargearfinder.com/guides/tom-morello-guitar-gear-rig-audioslave/"
+      },
+      {
+        "item": "Solo stutter",
+        "gear": "Kill switch on the guitar, not a pedal",
+        "certainty": "secondary",
+        "source": "https://guitarworld.com/features/tom-morello-soul-power-strat"
+      },
+      {
+        "item": "Microphones and studio",
+        "gear": "Unknown",
+        "certainty": "hypothesis"
+      }
+    ],
+    "guitar": {
+      "pickup": "Bridge for the riff, verses and chorus; neck for the solo, as most lessons suggest",
+      "volume": "10, rolling back to 7-8 for a cleaner verse, as Morello does",
+      "tone": "8 on the bridge, 10 on the neck",
+      "notes": "Hot Rails are hotter and thicker than single coils, so the drive has a bit more gain and the NAM more mids and less treble. The solo stutter needs a kill switch, which a Strat lacks: pick the notes instead, or flick between neck and a position with the volume down if your wiring allows."
+    },
+    "corrections": [
+      {
+        "problem": "Too distorted",
+        "fix": "Sher'ff Gain to 45 %, or roll the guitar volume to 8"
+      },
+      {
+        "problem": "Not enough crunch or sustain",
+        "fix": "Sher'ff Gain to 70 %, or NAM Input to +3 dB"
+      },
+      {
+        "problem": "Too bright or fizzy",
+        "fix": "Sher'ff Treble to 40 %, or NAM Treble to 3.5"
+      },
+      {
+        "problem": "Too dark",
+        "fix": "NAM Treble to 5.5, or the guitar tone to 10"
+      },
+      {
+        "problem": "Thin, not the record's thick mids",
+        "fix": "Sher'ff Middle to 75 %, then NAM Middle to 7.5"
+      },
+      {
+        "problem": "Boomy",
+        "fix": "NAM Bass to 4"
+      },
+      {
+        "problem": "Tremolo too much or wrong speed",
+        "fix": "Tremolo Depth to 30 %, or Rate_Synced to 1/8; turn it off if the record has none"
+      },
+      {
+        "problem": "Solo repeats get in the way",
+        "fix": "AIR Delay Mix to 20 %, Feedback to 10 %"
+      },
+      {
+        "problem": "Solo doesn't stand out",
+        "fix": "Graphic EQ Gain to +6 dB"
+      },
+      {
+        "problem": "With a real amp: harsh or too gainy",
+        "fix": "Set the amp clean, Main Out Level to Amp, and lower Sher'ff Gain by ear. Global EQ for the room"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Tom Morello on the Soul Power Strat (Guitar World, 2024)",
+        "url": "https://guitarworld.com/features/tom-morello-soul-power-strat",
+        "supports": "Guitar used on Like a Stone, Hot Rails and kill switch, in Morello's words"
+      },
+      {
+        "title": "Tom Morello Interview (Premier Guitar, 2008)",
+        "url": "https://www.premierguitar.com/articles/Tom_Morello_Interview",
+        "supports": "JCM800 2205, Peavey 4x12, Whammy, wah, DD-2 and FX40B boost, in Morello's words"
+      },
+      {
+        "title": "Tom Morello Guitar Gear Rig: Audioslave (Guitar Gear Finder)",
+        "url": "https://guitargearfinder.com/guides/tom-morello-guitar-gear-rig-audioslave/",
+        "supports": "Overdrive channel only, TR-2 on Like a Stone, effects in the loop, delay on the solo (secondary)"
+      },
+      {
+        "title": "Sound Workshop: Like a Stone solo (bonedo)",
+        "url": "https://www.bonedo.de/artikel/sound-workshop-gitarre-16-audioslave-like-a-stone-solo",
+        "supports": "Whammy two octaves up and a quarter-note delay, in a recreation (secondary)"
+      },
+      {
+        "title": "Like a Stone (Hooktheory)",
+        "url": "https://www.hooktheory.com/theorytab/view/audioslave/like-a-stone",
+        "supports": "Tempo of 108 BPM (secondary)"
+      },
+      {
+        "title": "Marshall Jcm800 + V30 1960 (Tone3000)",
+        "url": "https://www.tone3000.com/tones/marshall-jcm800-v30-1960-87735",
+        "supports": "The NAM capture used for the amp and cab: a low-gain JCM800 into a 1960 4x12 with V30s, an approximation of the Peavey cab"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "slot": 1,
+      "block": "Gate",
+      "display_params": {
+        "On": true,
+        "Threshold": -60,
+        "Release": 150
+      },
+      "notes": "Single coils hum under drive. Set the threshold by ear so sustained notes don't cut off."
+    },
+    {
+      "slot": 2,
+      "block": "Sher'ff",
+      "display_params": {
+        "On": true,
+        "Gain": 60,
+        "Bass": 45,
+        "Middle": 65,
+        "Treble": 50,
+        "Level": 55
+      },
+      "notes": "The main gain, in place of the JCM800's overdrive channel. Sher'ff's community reference is the Marshall Guv'nor, a pedal made to sound like a Marshall amp. Always on, so it goes with you to a real amp."
+    },
+    {
+      "slot": 3,
+      "block": "Wham",
+      "display_params": {
+        "On": false,
+        "Mode": "+ 2 Oct"
+      },
+      "notes": "The solo: rock the expression pedal toe-down on each note. Pitch follows the pedal, so the spec doesn't set it. After the drive, as Morello's Whammy sits after his preamp."
+    },
+    {
+      "slot": 4,
+      "block": "Tremolo",
+      "display_params": {
+        "On": true,
+        "Sync": true,
+        "Rate_Synced": "1/16",
+        "Depth": 50,
+        "Shape": 50
+      },
+      "notes": "Community reference Boss TR-2, as in his rig. Rate and depth are guesses: only one secondary source ties it to this song, so judge it against the record."
+    },
+    {
+      "slot": 5,
+      "block": "Graphic EQ",
+      "display_params": {
+        "On": false,
+        "Gain": 4,
+        "LoGain": 0,
+        "LoMidGain": 0,
+        "MidGain": 0,
+        "HiMidGain": 0,
+        "HiGain": 0
+      },
+      "notes": "A flat EQ as a level boost for the solo, like his DOD FX40B."
+    },
+    {
+      "slot": 6,
+      "block": "Neural Amp Modeler",
+      "display_params": {
+        "On": true,
+        "LoadedClone": "Neural Amp Modeler/Tone 3000/Marshall JCM800 V30 1960.nam",
+        "Gate": false,
+        "EQ": true,
+        "Bass": 5,
+        "Middle": 6.5,
+        "Treble": 4.5,
+        "Input": 0,
+        "Output": 0
+      },
+      "notes": "Marshall Jcm800 + V30 1960 on Tone3000, the most downloaded JCM800 capture, set at low gain (gain 2 by its description). Low gain on purpose: the drive pedal supplies the gain, as it will into a clean real amp. Includes the cab, so turn off only this block at rehearsal. More mids and less treble for single coils."
+    },
+    {
+      "slot": 7,
+      "block": "AIR Delay",
+      "display_params": {
+        "On": false,
+        "Sync": true,
+        "Delay_Synced": "1/4",
+        "Feedback": 20,
+        "Mix": 30
+      },
+      "notes": "Solo delay, one beat later. After the amp, as in his effects loop."
+    }
+  ],
+  "expression": {
+    "mode": "Classic",
+    "A": {
+      "assignments": [
+        { "module": "Wham", "param": "Pitch", "min": 0, "max": 100 }
+      ]
+    }
+  },
+  "footswitches": {
+    "1": {
+      "module": "Sher'ff",
+      "notes": "Stomps on 1-3, so Auto Assign doesn't put blocks there"
+    },
+    "2": {
+      "module": "Wham"
+    },
+    "3": {
+      "module": "AIR Delay"
+    },
+    "4": {
+      "scene": {
+        "name": "VERSO",
+        "blocks": {
+          "Sher'ff": "on",
+          "Wham": "off",
+          "Tremolo": "on",
+          "Graphic EQ": "off",
+          "AIR Delay": "off"
+        },
+        "notes": "Verses: crunch with tremolo"
+      }
+    },
+    "5": {
+      "scene": {
+        "name": "CORO",
+        "blocks": {
+          "Sher'ff": "on",
+          "Wham": "off",
+          "Tremolo": "off",
+          "Graphic EQ": "off",
+          "AIR Delay": "off"
+        },
+        "notes": "Riff and chorus: plain crunch"
+      }
+    },
+    "6": {
+      "scene": {
+        "name": "SOLO",
+        "blocks": {
+          "Sher'ff": "on",
+          "Wham": "on",
+          "Tremolo": "off",
+          "Graphic EQ": "on",
+          "AIR Delay": "on"
+        },
+        "notes": "Solo: Whammy on the expression pedal, delay and boost"
+      }
+    }
+  }
+}
