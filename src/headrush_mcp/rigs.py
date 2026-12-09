@@ -11,6 +11,7 @@ from .client import (
     BLOCKS,
     CHAIN,
     EMPTY_SLOT,
+    FILES,
     FOOTSWITCH,
     GENERAL_SETTINGS,
     RIGS,
@@ -29,6 +30,7 @@ from .controls import (
     read_tempo,
     tempo_writes,
 )
+from .catalog import FILE_KINDS
 from .units import _wire_step, shown_values, wire_values
 
 _TOLERANCE = 0.002
@@ -212,6 +214,7 @@ def plan_rig(
                 entry.get("display_params"),
             )
             if values is not _FAILED:
+                attempt(check_files, client, entry["block"], values)
                 plan.params[entry["slot"]] = values
     mix = attempt(_merged_params, client, block_path("Mix"), spec.get("mix"), spec.get("display_mix"))
     if mix is not _FAILED:
@@ -229,10 +232,52 @@ def plan_rig(
             plan.controls.append(tempo)
     if "expression" in spec:
         plan.expression = parse_expression(spec["expression"])
+        attempt(check_pedal_params, spec, plan.expression)
         writes = attempt(expression_writes, client, spec["expression"].get("mode"), plan.expression)
         if writes is not _FAILED:
             plan.controls += writes
     return plan
+
+
+def check_files(client: HeadRushClient, block: str, values: dict[str, Any]) -> None:
+    """Refuse a file path, such as a NAM capture or an IR, that isn't on the pedal.
+
+    The pedal accepts a missing path and only reports it in FileMissing, so check first.
+    """
+    for kind, files in FILE_KINDS.items():
+        if block not in files.blocks:
+            continue
+        for param in (files.param, f"{files.param}2"):
+            path = values.get(param)
+            if not isinstance(path, str) or not path:
+                continue
+            folder, _, name = path.rpartition("/")
+            if not folder.startswith(files.folder) or name not in (
+                client.call(FILES, "ls", [folder, files.file_type]) or []
+            ):
+                raise HeadRushError(
+                    f"{block} {param}: no file at '{path}' on this pedal. find_models with kind "
+                    f"'{kind}' lists the files and their paths."
+                )
+
+
+def check_pedal_params(spec: dict[str, Any], expression: dict[str, dict[str, Any]]) -> None:
+    """Refuse a block parameter that an expression pedal also sets.
+
+    The pedal moves an assigned parameter to the pedal's position, so a value set in the spec
+    doesn't hold: Wham Pitch set to 0 read back as 100 % (Flex Prime, 5.2).
+    """
+    for side, config in expression.items():
+        for assignment in config["assignments"].values():
+            module, param = assignment.get("module"), assignment.get("param")
+            for entry in spec["blocks"]:
+                given = {**(entry.get("params") or {}), **(entry.get("display_params") or {})}
+                if entry["block"] == module and param in given:
+                    raise HeadRushError(
+                        f"{module} {param} follows expression pedal {side}, which overrides any "
+                        "value set here, so leave it out of the block. Set its range with the "
+                        "assignment's 'min' and 'max'."
+                    )
 
 
 def check_rig(client: HeadRushClient, spec: Any) -> dict[str, Any]:

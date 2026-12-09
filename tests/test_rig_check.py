@@ -1,11 +1,13 @@
 """Checking a rig spec without building it, and what a spec can record about the tone it recreates."""
 
 import copy
+import json
 
+import httpx
 import pytest
 
 from headrush_mcp import server
-from headrush_mcp.client import FOOTSWITCH, RIGS, HeadRushError
+from headrush_mcp.client import BLOCKS, FILES, FOOTSWITCH, RIGS, HeadRushError, block_path
 from headrush_mcp.rigs import apply_rig, check_rig, check_scene
 from test_controls import SPEC, Pedal, call, connect, no_sleep
 
@@ -28,11 +30,38 @@ def spec(**changes) -> dict:
     return copy.deepcopy(SPEC) | changes
 
 
+def without_pedal(**changes) -> dict:
+    """A spec with nothing on the expression pedal, so its blocks can set Wham Pitch."""
+    plain = spec(**changes)
+    del plain["expression"]
+    return plain
+
+
+class FilePedal(Pedal):
+    """A pedal with a Neural Amp Modeler block and one capture in the Tone 3000 folder."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.objects[BLOCKS]["ModuleTypes"].append("Neural Amp Modeler")
+        self.meta[block_path("Neural Amp Modeler")] = {"On": {"type": "boolean"}, "LoadedClone": {"type": "string"}}
+        self.files = {"Neural Amp Modeler/Tone 3000": ["JCM800.nam"]}
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path.removeprefix("/api/v1") == f"/object-method{FILES}/ls":
+            folder, _ = json.loads(request.content)["arguments"]
+            return httpx.Response(200, json={"methodReturnValue": self.files.get(folder, [])})
+        return super().__call__(request)
+
+
+def nam(path: str) -> dict:
+    return without_pedal(blocks=[{"slot": 1, "block": "Neural Amp Modeler", "params": {"LoadedClone": path}}])
+
+
 def test_check_only_reads_and_works_with_writes_off():
     pedal = Pedal()
     result = check_rig(
         connect(pedal, allow_writes=False),
-        spec(blocks=[{"slot": 1, "block": "Wham", "display_params": {"Pitch": 50}}]),
+        without_pedal(blocks=[{"slot": 1, "block": "Wham", "display_params": {"Pitch": 50}}]),
     )
     assert result["ok"] is True and result["problems"] == [] and result["blocked_by"] == []
     assert pedal.puts == [] and pedal.methods == []
@@ -48,7 +77,7 @@ def test_check_reports_every_problem_at_once():
         {"slot": 1, "block": "Wham", "display_params": {"Pitch": 150}},
         {"slot": 2, "block": "Nope"},
     ]
-    result = check_rig(connect(pedal), spec(name="Mine", blocks=blocks))
+    result = check_rig(connect(pedal), without_pedal(name="Mine", blocks=blocks))
     assert result["ok"] is False
     problems = " | ".join(result["problems"])
     assert "already exists" in problems
@@ -65,6 +94,35 @@ def test_a_malformed_spec_is_reported_without_asking_the_pedal():
     assert result["ok"] is False and result["plan"] is None
     assert "non-empty 'name'" in result["problems"][0]
     assert check_rig(connect(pedal), ["not", "a", "spec"])["problems"][0].startswith("A spec must be")
+
+
+def test_a_file_on_the_pedal_passes():
+    assert check_rig(connect(FilePedal()), nam("Neural Amp Modeler/Tone 3000/JCM800.nam"))["ok"] is True
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["Neural Amp Modeler/Tone 3000/Missing.nam", "Neural Amp Modeler/User/JCM800.nam", "Tone 3000/JCM800.nam"],
+)
+def test_a_file_missing_from_the_pedal_is_refused_before_any_write(path):
+    pedal = FilePedal()
+    result = check_rig(connect(pedal), nam(path))
+    assert result["ok"] is False
+    assert f"no file at '{path}'" in result["problems"][0] and "find_models" in result["problems"][0]
+    with pytest.raises(HeadRushError, match="no file at"):
+        apply_rig(connect(pedal), nam(path), sleep=no_sleep)
+    assert pedal.puts == []
+
+
+def test_a_param_the_expression_pedal_sets_is_refused_before_any_write():
+    pedal = Pedal()
+    blocks = [{"slot": 1, "block": "Wham", "display_params": {"Pitch": 0}}]
+    result = check_rig(connect(pedal), spec(blocks=blocks))
+    assert result["ok"] is False
+    assert "Wham Pitch follows expression pedal A" in result["problems"][0]
+    with pytest.raises(HeadRushError, match="follows expression pedal A"):
+        apply_rig(connect(pedal), spec(blocks=blocks), sleep=no_sleep)
+    assert pedal.puts == []
 
 
 def test_check_leaves_expression_params_to_the_build():

@@ -148,6 +148,8 @@ The toe switch swaps between two sides, A and B, and each has four boxes (User G
 
 The pedal only lists a block's parameters once the block is in the chain, so `create_rig` checks `module` and `param` after placing the blocks, and doesn't save if the pedal doesn't offer them. On the loaded rig, `list_expression_pedal_actions` lists the options. Listing parameters makes the pedal flag the loaded rig as unsaved, so save it or reload it afterwards.
 
+Don't also set an assigned parameter on its block. The pedal moves it to the pedal's position, so the value doesn't hold: Wham `Pitch` set to 0 read back as 100 % (Flex Prime, 5.2). Set its range with `min` and `max` instead. `check_rig_spec` and `create_rig` refuse such a spec.
+
 The side in use when the rig loads is saved with it (User Guide p.33). This server can't change it, because the official editor doesn't, so `create_rig` warns when the selected side has nothing assigned. Press the toe switch, then save with `save_loaded_rig`.
 
 ## Recording the research
@@ -203,7 +205,7 @@ From the [User Guide](https://cdn.inmusicbrands.com/Software/SGEE/52/HeadRush%20
 - **NAM:** up to two A2 captures at Full quality per rig, as two blocks or one doubled block. Up to four A2 Lite, by doubling two blocks. Only one A1 capture. Captures are forced to Lite with more than two loaded, or with a stereo effect before two NAM blocks (p.23).
 - **Tails:** with any NAM block in the rig, reverb and delay tails stop when switching rigs (p.23).
 - **Clones:** files end in `.ac` (amp and pedal clones) or `.sc` (SuperClones).
-- **Loading a file:** give the path `find_models` reports, like `"LoadedClone": "Neural Amp Modeler/Tone 3000/Capture.nam"` on `Neural Amp Modeler`. A capture of an amp and cab replaces both the `Amp` and `Cab` blocks. See [`rigs/soda-stereo-en-la-ciudad-de-la-furia-nam.json`](../../rigs/soda-stereo-en-la-ciudad-de-la-furia-nam.json).
+- **Loading a file:** give the path `find_models` reports, like `"LoadedClone": "Neural Amp Modeler/Tone 3000/Capture.nam"` on `Neural Amp Modeler`. The pedal accepts a path with no file behind it and only reports it in `FileMissing`, so `check_rig_spec` and `create_rig` refuse a path that isn't on the pedal. A capture of an amp and cab replaces both the `Amp` and `Cab` blocks. See [`rigs/soda-stereo-en-la-ciudad-de-la-furia-nam.json`](../../rigs/soda-stereo-en-la-ciudad-de-la-furia-nam.json).
 - **Second instances:** only use blocks that `describe_block` can read. `create_rig` and `set_slot_block` refuse ones the pedal lists without an object, like `ReValver Amp 2`.
 
 Values are reported to be snapped to each parameter's step size (community, Core), so `create_rig` accepts a read-back within one step.
