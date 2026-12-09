@@ -245,7 +245,7 @@ def check_files(client: HeadRushClient, block: str, values: dict[str, Any]) -> N
     The pedal accepts a missing path and only reports it in FileMissing, so check first.
     """
     for kind, files in FILE_KINDS.items():
-        if block not in files.blocks:
+        if block.removesuffix(" 2") not in files.blocks:  # A second instance, like "IR 2"
             continue
         for param in (files.param, f"{files.param}2"):
             path = values.get(param)

@@ -42,8 +42,9 @@ class FilePedal(Pedal):
 
     def __init__(self) -> None:
         super().__init__()
-        self.objects[BLOCKS]["ModuleTypes"].append("Neural Amp Modeler")
-        self.meta[block_path("Neural Amp Modeler")] = {"On": {"type": "boolean"}, "LoadedClone": {"type": "string"}}
+        for block in ("Neural Amp Modeler", "Neural Amp Modeler 2"):
+            self.objects[BLOCKS]["ModuleTypes"].append(block)
+            self.meta[block_path(block)] = {"On": {"type": "boolean"}, "LoadedClone": {"type": "string"}}
         self.files = {"Neural Amp Modeler/Tone 3000": ["JCM800.nam"]}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -112,6 +113,15 @@ def test_a_file_missing_from_the_pedal_is_refused_before_any_write(path):
     with pytest.raises(HeadRushError, match="no file at"):
         apply_rig(connect(pedal), nam(path), sleep=no_sleep)
     assert pedal.puts == []
+
+
+def test_a_second_instance_is_checked_too():
+    blocks = [
+        {"slot": 1, "block": "Neural Amp Modeler", "params": {"LoadedClone": "Neural Amp Modeler/Tone 3000/JCM800.nam"}},
+        {"slot": 2, "block": "Neural Amp Modeler 2", "params": {"LoadedClone": "Neural Amp Modeler/Tone 3000/Gone.nam"}},
+    ]
+    problems = check_rig(connect(FilePedal()), without_pedal(blocks=blocks))["problems"]
+    assert len(problems) == 1 and problems[0].startswith("Neural Amp Modeler 2 LoadedClone: no file")
 
 
 def test_a_param_the_expression_pedal_sets_is_refused_before_any_write():
