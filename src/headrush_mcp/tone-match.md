@@ -32,7 +32,19 @@ Find the guitar, pickups, amp, cab, speakers, pedals, effects, mics and playing 
 - Choose by how a model behaves and sounds, not by a similar name.
 - For cabs, compare the built-in `Cab` block with the IRs on this pedal: `find_models` with `kind` set to `ir`. It identifies the factory IRs by the cab they're based on. Other IR files are only known by their names.
 - Don't run a cab model and an IR that do the same job without a reason.
-- `search_tone3000` finds NAM captures (amps, pedals, full rigs), and `download_tone3000_model` puts one on the pedal with the user's OK. This server can't download IRs from Tone3000. If an IR from tone3000.com would clearly help, give its exact name and a link you have checked, say it has to be loaded by hand, and also give the best choice already on the pedal.
+- This server can't download IRs from Tone3000. If an IR from tone3000.com would clearly help, give its exact name and a link you have checked, say it has to be loaded by hand, and also give the best choice already on the pedal.
+
+### 3b. NAM captures of the original amp
+A NAM capture of the real amp can sound closer than a built-in model, so look for one too:
+
+1. Check what's installed: `find_models` with `kind` set to `nam`. Files are only known by their names.
+2. Search Tone3000 with `search_tone3000`, using `sort: "most_downloads"` and `gear` set to `amp` or `full-rig`. Tone3000 offers no ratings here, so the download count is the best sign of popularity. It says nothing about accuracy.
+3. Open the most likely captures with `list_tone3000_models`. A capture holds several models, such as different mics, channels, bright switches or gain. Pick by the description and model names, and explain why.
+4. Prefer a model that's already installed. Ask before `download_tone3000_model`.
+5. A capture of an amp and cab replaces both the `Amp` and `Cab` blocks. A capture of an amp alone still needs a `Cab` block or an IR after it.
+6. Load it on a `Neural Amp Modeler` block by its path, like `"LoadedClone": "Neural Amp Modeler/Tone 3000/Capture.nam"`.
+7. A capture has fixed settings, so shape the tone with the block's `Bass`, `Middle` and `Treble` (0-10) and `Output`. Mind the per-rig NAM limits in `get_rig_spec_format`.
+8. If you build both versions, make the NAM one a separate rig named `$song (NAM) - $artist`, so the user can compare them by ear.
 
 ### 4. The chain
 Order the blocks for this tone and say why. `get_rig_spec_format` has the spec format and `list_routings` has the routings.

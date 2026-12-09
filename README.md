@@ -105,10 +105,11 @@ The `tone_match` prompt walks your assistant through recreating the guitar tone 
 
 1. Research the original gear, marking how certain each fact is.
 2. Pick the closest blocks, models and IRs on your pedal, using `find_models` and `describe_block`.
-3. Adapt the settings to your guitar.
-4. Write a [spec](src/headrush_mcp/rig-specs.md) that keeps the research in its `about` section.
-5. Check it with `check_rig_spec`.
-6. Build it with `create_rig`, only once you say yes.
+3. Look for NAM captures of the original amp, installed or on Tone3000, sorted by downloads. It asks before downloading one.
+4. Adapt the settings to your guitar.
+5. Write a [spec](src/headrush_mcp/rig-specs.md) that keeps the research in its `about` section.
+6. Check it with `check_rig_spec`.
+7. Build it with `create_rig`, only once you say yes.
 
 It takes `artist` and `song`, and optionally `version`, for a live recording for example, and `guitar`. In Claude Desktop, pick it from the **+** menu under this server. In Claude Code, run `/mcp__headrush__tone_match "Artist" "Song"`.
 
