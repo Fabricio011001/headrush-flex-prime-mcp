@@ -16,6 +16,8 @@ from .client import BLOCKS, FILES, HeadRushClient, HeadRushError, block_path
 
 _CATALOG = json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))
 _SOURCE = _CATALOG["source"]
+_IR_SOURCE = _CATALOG["ir_source"]
+_IRS = _CATALOG["irs"]
 _SKIPPED_BLOCKS = {"Empty Slot"}
 _SECOND_INSTANCE = re.compile(r" 2$")
 _FOLDER_TYPE = 0
@@ -24,6 +26,10 @@ _MAX_FOLDER_DEPTH = 6
 NOTE = (
     f"inspired_by comes from {_SOURCE['name']}, a community reference, and isn't official. "
     "A null inspired_by means unknown. Files are identified only by their file names."
+)
+IR_NOTE = (
+    f"For IR files, inspired_by comes from {_IR_SOURCE['name']} ({_IR_SOURCE['url']}), a "
+    "community spreadsheet, and isn't official. It only covers the factory IRs."
 )
 
 
@@ -74,8 +80,9 @@ def _walk(client: HeadRushClient, folder: str, file_type: int, depth: int = 0) -
 
 def _file_entries(client: HeadRushClient, kind: str) -> list[dict[str, Any]]:
     spec = FILE_KINDS[kind]
-    return [
-        {
+    entries = []
+    for path in _walk(client, spec.folder, spec.file_type):
+        entry = {
             "kind": kind,
             "name": path.rsplit("/", 1)[-1].rsplit(".", 1)[0],
             "file": path,
@@ -84,8 +91,18 @@ def _file_entries(client: HeadRushClient, kind: str) -> list[dict[str, Any]]:
             "inspired_by": None,
             "installed": True,
         }
-        for path in _walk(client, spec.folder, spec.file_type)
-    ]
+        if kind == "ir":
+            entry["inspired_by"] = factory_ir(path.removeprefix(f"{spec.folder}/"))
+        entries.append(entry)
+    return entries
+
+
+def factory_ir(path: str) -> str | None:
+    """Return what a factory IR is inspired by, from its path under Impulse Responses.
+
+    Each factory cab folder holds variants of one cab, so a folder covers all its files.
+    """
+    return next((ir["inspired_by"] for ir in _IRS if path.startswith(ir["match"])), None)
 
 
 def _option_list(client: HeadRushClient, block: str, param: str) -> list[str]:
@@ -162,7 +179,7 @@ def find_models(
     # Only blocks have categories, so a category search needn't walk any folders.
     kinds = {kind} if kind else ({"block"} if category else set(_DEFAULT_KINDS))
     entries = [dict(e) for e in _CATALOG["entries"] if e["kind"] in kinds]
-    notes = [NOTE]
+    notes = [NOTE, IR_NOTE] if "ir" in kinds else [NOTE]
     try:
         block_names = client.get_properties(BLOCKS)["ModuleTypes"]
     except HeadRushError as exc:

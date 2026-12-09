@@ -1,0 +1,79 @@
+{
+  "_about": "Inspired by Audioslave's 'Like a Stone': tremolo on the verse, a plain crunch on the chorus, and a two-octave whammy for the solo. A starting point, so adjust it by ear.",
+  "_switches": "Scenes on 4-6, mirrored on 1-3. Switches 1-3 need a hold set to Bank A/B in Global Settings.",
+  "_gain": "GainA and GainB are both set, so the gain is the same whichever one GainSwitch selects.",
+  "name": "Audioslave - Like a Stone",
+  "routing": 0,
+  "tempo": 108,
+  "blocks": [
+    {
+      "slot": 1,
+      "block": "Gate",
+      "params": { "On": true },
+      "display_params": { "Threshold": -65, "Release": 150 }
+    },
+    {
+      "slot": 2,
+      "block": "Wham",
+      "params": { "On": false },
+      "display_params": { "Mode": "+ 2 Oct" }
+    },
+    {
+      "slot": 3,
+      "block": "Tremolo",
+      "params": { "On": true, "Sync": true },
+      "display_params": { "Rate_Synced": "1/16", "Depth": 75, "Shape": 70 }
+    },
+    {
+      "slot": 4,
+      "block": "AIR Delay",
+      "params": { "On": false, "Sync": true },
+      "display_params": { "Delay_Synced": "1/4", "Feedback": 25, "Mix": 40 }
+    },
+    {
+      "slot": 5,
+      "block": "White Boost",
+      "params": { "On": false },
+      "display_params": { "Gain": 20, "Volume": 70 }
+    },
+    {
+      "slot": 6,
+      "block": "Amp",
+      "params": {
+        "On": true,
+        "GainA": 0.6,
+        "GainB": 0.6,
+        "Bass": 0.65,
+        "Mid": 0.75,
+        "Treble": 0.55,
+        "Presence": 0.55,
+        "Master": 0.6
+      },
+      "display_params": { "Type": "82 Lead 800 50W" }
+    },
+    {
+      "slot": 7,
+      "block": "Cab",
+      "params": { "On": true, "OnAxis": false },
+      "display_params": { "CabType": "4x12 65W", "MicType": "Dyn 57" }
+    },
+    {
+      "slot": 8,
+      "block": "Spring Reverb",
+      "params": { "On": true },
+      "display_params": { "Mix": 13 }
+    }
+  ],
+  "expression": {
+    "mode": "Classic",
+    "A": { "assignments": [{ "module": "Wham", "param": "Pitch", "min": 0, "max": 100 }] }
+  },
+  "footswitches": {
+    "4": { "scene": { "name": "VERSO", "blocks": { "Tremolo": "on", "Wham": "off", "AIR Delay": "off", "White Boost": "off" } } },
+    "5": { "scene": { "name": "CORO", "blocks": { "Tremolo": "off", "Wham": "off", "AIR Delay": "off", "White Boost": "off" } } },
+    "6": { "scene": { "name": "SOLO", "blocks": { "Tremolo": "off", "Wham": "on", "AIR Delay": "on", "White Boost": "on" } } },
+    "1": { "scene": { "name": "VERSO", "blocks": { "Tremolo": "on", "Wham": "off", "AIR Delay": "off", "White Boost": "off" } } },
+    "2": { "scene": { "name": "CORO", "blocks": { "Tremolo": "off", "Wham": "off", "AIR Delay": "off", "White Boost": "off" } } },
+    "3": { "scene": { "name": "SOLO", "blocks": { "Tremolo": "off", "Wham": "on", "AIR Delay": "on", "White Boost": "on" } } }
+  }
+}

@@ -335,7 +335,7 @@ def spec_with(**extra) -> dict:
     ("spec", "reason"),
     [
         (spec_with(scenes=[{"name": "A"}]), "footswitches.<number>.scene"),
-        (spec_with(tempo=120), "Unknown spec keys: \\['tempo'\\]"),
+        (spec_with(volume=0.5), "Unknown spec keys: \\['volume'\\]"),
         ({"name": "New", "blocks": [{"slot": 1, "block": "Amp", "parms": {}}]}, "Unknown block"),
         (spec_with(footswitches={"1": {"module": "Amp", "colour": 1}}), "Unknown footswitch 1 keys"),
         (spec_with(footswitches={"1": {"scene": {"name": "A", "blocks": {}}, "module": "Amp"}}), "Unknown footswitch 1 keys"),

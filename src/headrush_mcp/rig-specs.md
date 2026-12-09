@@ -24,8 +24,13 @@
 | `routing` | No | Routing number, default `0` |
 | `mix` | No | Parallel path settings, normalized 0-1 |
 | `display_mix` | No | The same settings in dB, percent and microseconds |
-| `blocks` | Yes | Blocks by `slot` (1-14), with optional `params` (normalized 0-1) and `display_params` (the units the pedal shows) |
+| `blocks` | Yes | Blocks by `slot` (1-14), with optional `params` (normalized 0-1), `display_params` (the units the pedal shows) and `notes` |
 | `footswitches` | No | By switch number (1-6) |
+| `tempo` | No | A BPM from 30 to 240, which makes the rig's tempo Fixed, or `"current"` to follow the global tempo. See [Tempo](#tempo) |
+| `expression` | No | The built-in expression pedal. See [Expression pedal](#expression-pedal) |
+| `about` | No | What the rig recreates and why. Not written to the pedal. See [Recording the research](#recording-the-research) |
+
+Run `check_rig_spec` before `create_rig`. It reads the pedal but writes nothing, so it works with writes off. It lists every problem at once, and shows the chain with each value in the units the pedal displays, which is the version to confirm with whoever will play the rig. `ok` means `create_rig` would go ahead.
 
 Parameter names and option indexes vary by block, so use `describe_block` to find them. For example, `Type` on `Amp` is an index into its list of models. Numbers in `params` are normalized 0-1. In `display_params`, give them in the units the pedal shows, like `-3` for -3.0 dB, and options by name; a number is read as an option's name, for options named with digits. A value outside the range in `describe_block` is refused. Set a parameter in one or the other, not both. The [API reference](../../docs/api.md) has the conversions.
 
@@ -99,6 +104,95 @@ Scene names display in capitals on the official editor, so use capitals for cons
 Switches 1-3 and 4-6 are separate banks, and each switch has its own scene. Two switches with the same label can still behave differently, so check both. The pedal starts on 4-6, as tested on a Flex Prime, and 1-3 can only be reached if the user has set a hold to Bank A/B in Global Settings. `get_footswitches` warns if not. When switches 1-3 can't be reached, put what matters on 4-6.
 
 If Auto Assign Footswitches is on, the pedal gives each new block the next free switch, and `create_rig` warns when that may happen. Assign every switch you care about in the spec.
+
+## Tempo
+
+Each rig has its own tempo setting (User Guide p.30):
+
+- **Fixed:** the rig always uses its own BPM. Give a number, like `"tempo": 108`.
+- **Current:** the rig uses the last tempo, or one tapped on the Tempo footswitch. Give `"tempo": "current"`.
+
+Effects synced to tempo, like a delay with `Sync` on and `Delay_Synced` at `1/4`, follow it. `get_tempo` and `set_tempo` read and change it on the loaded rig.
+
+## Expression pedal
+
+```json
+{
+  "expression": {
+    "mode": "Classic",
+    "A": { "assignments": [{ "module": "Wham", "param": "Pitch", "min": 0, "max": 100 }] },
+    "B": { "assignments": [{ "module": "Output", "param": "Rig Volume" }] }
+  }
+}
+```
+
+The toe switch swaps between two sides, A and B, and each has four boxes (User Guide p.33-34). `mode` is shared by both sides and sets how many boxes each uses:
+
+| `mode` | Boxes per side | What happens |
+|---|---|---|
+| `Classic` | 1 | Selecting the other side bypasses this side's parameter |
+| `Advanced` | 4 | All of a side's parameters move together. Selecting the other side leaves them at their maximum |
+| `Auto-Engage` | 2 | The parameter bypasses when the pedal reaches its off position, after the off delay |
+
+| Field | Required | Meaning |
+|---|---|---|
+| `mode` | Yes, if anything is assigned | `Classic`, `Advanced` or `Auto-Engage` |
+| `A`, `B` | No | Each side's `assignments`, `off_position` and `off_delay_ms` |
+| `assignments` | No | Boxes in order, up to what the mode uses. Use `{"module": "Unassigned"}` to skip a box |
+| `module` | Yes | A block in the chain, or another module the pedal offers, like `Input`, `Output` or `Looper` |
+| `param` | Yes, unless `Unassigned` | A parameter name as the pedal lists it, which can differ from `describe_block`'s names, like `Gate Thresh` on `Input` |
+| `min`, `max` | No | The range as a percentage of the parameter's own range, 0-100 |
+| `color` | No | -1 to 13, as stored. Names for the numbers haven't been mapped |
+| `off_position` | No | Auto-Engage only: `TOE UP`, `TOE DOWN` or `STOP` |
+| `off_delay_ms` | No | Auto-Engage only: 0-5000 |
+
+The pedal only lists a block's parameters once the block is in the chain, so `create_rig` checks `module` and `param` after placing the blocks, and doesn't save if the pedal doesn't offer them. On the loaded rig, `list_expression_pedal_actions` lists the options. Listing parameters makes the pedal flag the loaded rig as unsaved, so save it or reload it afterwards.
+
+The side in use when the rig loads is saved with it (User Guide p.33). This server can't change it, because the official editor doesn't, so `create_rig` warns when the selected side has nothing assigned. Press the toe switch, then save with `save_loaded_rig`.
+
+## Recording the research
+
+A spec can say what it recreates and why, so the reasons stay with the rig. None of this is written to the pedal, which has nowhere to keep it.
+
+```json
+{
+  "about": {
+    "artist": "Audioslave",
+    "song": "Like a Stone",
+    "version": "Studio recording",
+    "summary": "Clean, slightly compressed verses and a whammy solo.",
+    "original_gear": [
+      { "item": "Amp", "gear": "The amp the guitarist named", "certainty": "confirmed", "source": "https://..." },
+      { "item": "Microphone", "gear": "A dynamic mic", "certainty": "hypothesis" }
+    ],
+    "guitar": { "pickup": "Bridge", "volume": "10", "tone": "8", "notes": "Single coils: Gain lowered to match" },
+    "corrections": [{ "problem": "Too bright", "fix": "Treble to 4.5 on the Amp" }],
+    "sources": [{ "title": "Interview", "url": "https://...", "supports": "Amp and pedals" }]
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `artist`, `song`, `version` | What's being recreated, including which recording |
+| `summary` | The tone in a sentence or two |
+| `original_gear` | Each piece of gear with `item`, `gear` and `certainty`, and optionally a `source` link |
+| `guitar` | How to set the guitar: `pickup`, `volume`, `tone` and `notes` |
+| `corrections` | What to change if it sounds off: each has a `problem` and a `fix` |
+| `sources` | Each source's `title` and `url`, and optionally what it `supports` |
+
+`certainty` is one of:
+
+- `confirmed`: from the artist, their crew or the engineers.
+- `secondary`: from other sources, such as gear rundowns.
+- `approximation`: a technical stand-in.
+- `hypothesis`: a guess.
+
+Links must start with `https://`.
+
+Blocks, toggle footswitches and scenes can each have `notes`, such as why a model was picked. `set_scene` doesn't take them.
+
+The pedal confirms the values, not the sound. Listen to the rig before trusting the `about` section.
 
 ## File and block limits
 
