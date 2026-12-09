@@ -172,19 +172,19 @@
         "LoadedClone": "Neural Amp Modeler/Tone 3000/Roland JC 120B Jazz ChorusX Bright Off - SM57 _ Royer 101.nam",
         "Gate": false,
         "EQ": true,
-        "Bass": 5,
-        "Middle": 5,
+        "Bass": 4,
+        "Middle": 6,
         "Treble": 5,
         "Input": 0,
-        "Output": 0
+        "Output": 4
       },
-      "notes": "Roland JC 120B Jazz Chorus on Tone3000, the most downloaded JC-120 capture: normal channel, EQ flat, silver cone speakers. This model has Bright off and blends an SM57 and a Royer 101. It includes the cab, so there is no Cab block. Gate is off: the compressor and fuzz come first."
+      "notes": "Roland JC 120B Jazz Chorus on Tone3000, the most downloaded JC-120 capture: normal channel, EQ flat, silver cone speakers. This model has Bright off and blends an SM57 and a Royer 101. It includes the cab, so there is no Cab block. Gate is off: the compressor and fuzz come first. EQ set by ear for single coils: less bass, more mids, and Output raised to match the other rig."
     },
     {
       "slot": 6,
       "block": "AIR Delay",
       "display_params": {
-        "On": false,
+        "On": true,
         "Sync": true,
         "Delay_Synced": "1/4",
         "Feedback": 25,
