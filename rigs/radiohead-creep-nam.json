@@ -1,0 +1,217 @@
+{
+  "_comment": "Built to work at home and with a real amp: the distortion is a NAM capture of the pedal itself, and the amp and cab are one NAM block on footswitch 6, so with a real amp you press 6 once.",
+  "name": "Creep - Radiohead",
+  "routing": 0,
+  "about": {
+    "artist": "Radiohead",
+    "song": "Creep",
+    "version": "Studio recording, Pablo Honey (1993), recorded 1992",
+    "summary": "Dry clean arpeggios in the verses and the last chorus, and distorted power chords in the first two choruses, set up by Jonny Greenwood's three bursts of dead notes. The distortion is a pedal into a clean amp, so the rig works into a clean real amp too.",
+    "original_gear": [
+      {
+        "item": "Recording",
+        "gear": "Chipping Norton Studios, basic track cut live in one take, no click; produced by Sean Slade and Paul Q. Kolderie",
+        "certainty": "confirmed",
+        "source": "https://www.mixonline.com/recording/classic-tracks/classic-tracks-radioheads-creep"
+      },
+      {
+        "item": "Pre-chorus noise",
+        "gear": "Jonny Greenwood's dead notes, 'an electric guitar through a pedal through an amp', overdubbed with the amp in the live drum room",
+        "certainty": "confirmed",
+        "source": "https://www.mixonline.com/recording/classic-tracks/classic-tracks-radioheads-creep"
+      },
+      {
+        "item": "Distortion pedal",
+        "gear": "Marshall ShredMaster, gain near maximum",
+        "certainty": "secondary",
+        "source": "https://www.guitarchalk.com/amp-settings-creep-radiohead/"
+      },
+      {
+        "item": "Amp",
+        "gear": "Fender Eighty-Five, a solid-state combo used clean as a pedal platform",
+        "certainty": "secondary",
+        "source": "https://www.guitarchalk.com/amp-settings-creep-radiohead/"
+      },
+      {
+        "item": "Guitars",
+        "gear": "Album-level: Jonny a 1990 Telecaster (Telecaster Plus with Lace Sensors by other accounts), Thom a 90s Gibson SG, Ed a Rickenbacker 360. Who plays the verse arpeggio isn't documented",
+        "certainty": "secondary",
+        "source": "https://mixdownmag.com.au/features/30-years-of-pablo-honey-radiohead-creep/"
+      },
+      {
+        "item": "Reverb",
+        "gear": "The band wanted no reverb on the album; the room comes from the drum room",
+        "certainty": "secondary",
+        "source": "https://mixdownmag.com.au/features/30-years-of-pablo-honey-radiohead-creep/"
+      },
+      {
+        "item": "Modulation and delay",
+        "gear": "None found in any source read",
+        "certainty": "hypothesis"
+      }
+    ],
+    "guitar": {
+      "pickup": "Neck and middle (position 4 from the bridge) for the verse arpeggio; bridge for the chunks and choruses",
+      "volume": "10",
+      "tone": "7 in the verse to soften single-coil glare, 10 in the chorus",
+      "notes": "The chunks are technique: release the fretting hand and dig in hard with the pick, three times, just before the chorus. Single coils near the Telecaster's, so little to compensate on the distortion; the verse may be a humbucker on the record, so the amp has a touch more mids."
+    },
+    "corrections": [
+      {
+        "problem": "Chorus much louder or quieter than the verse",
+        "fix": "Neural Amp Modeler (ShredMaster) Output, 2 dB at a time"
+      },
+      {
+        "problem": "Distortion too fizzy or harsh",
+        "fix": "Neural Amp Modeler 2 Treble to 3.5, or try the ShredMaster Crunch model"
+      },
+      {
+        "problem": "Distortion not thick enough",
+        "fix": "Neural Amp Modeler 2 Middle to 6.5, or Neural Amp Modeler Input to +3 dB"
+      },
+      {
+        "problem": "Verse too bright or glassy",
+        "fix": "Guitar tone to 6, or Neural Amp Modeler 2 Treble to 4"
+      },
+      {
+        "problem": "Verse too dark",
+        "fix": "Guitar tone to 10, or position 2 (bridge and middle)"
+      },
+      {
+        "problem": "Chorus too roomy or too dry",
+        "fix": "AIR Reverb Mix to 6 % or to 18 %; off to be closest to 'no reverb'"
+      },
+      {
+        "problem": "Gate cuts the end of notes",
+        "fix": "Gate Threshold to -70 dB"
+      },
+      {
+        "problem": "With a real amp: too much gain or harsh",
+        "fix": "Amp clean and flat, Main Out Level to Amp, then lower the amp's treble. Global EQ for the room"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Classic Tracks: Radiohead's Creep (Mix)",
+        "url": "https://www.mixonline.com/recording/classic-tracks/classic-tracks-radioheads-creep",
+        "supports": "Session, one-take basic track and the guitar-noise overdub, from the producers"
+      },
+      {
+        "title": "Creep (Radiohead song) (Wikipedia)",
+        "url": "https://en.wikipedia.org/wiki/Creep_(Radiohead_song)",
+        "supports": "Dead notes before the chorus, clean arpeggios and distorted choruses"
+      },
+      {
+        "title": "30 years of Pablo Honey and Creep (Mixdown)",
+        "url": "https://mixdownmag.com.au/features/30-years-of-pablo-honey-radiohead-creep/",
+        "supports": "Album guitars and no reverb (secondary)"
+      },
+      {
+        "title": "Amp settings for Creep (Guitar Chalk)",
+        "url": "https://www.guitarchalk.com/amp-settings-creep-radiohead/",
+        "supports": "ShredMaster near full gain into a Fender Eighty-Five (secondary)"
+      },
+      {
+        "title": "Marshall Shredmaster Original (Tone3000)",
+        "url": "https://www.tone3000.com/tones/marshall-shredmaster-original-78738",
+        "supports": "NAM capture of a 90s ShredMaster, Drive model: Gain 10, Bass 7, Contour 0, Treble 7, Volume 7.5"
+      },
+      {
+        "title": "Fender Eighty-Five 1988 (Tone3000)",
+        "url": "https://www.tone3000.com/tones/fender-eighty-five-1988-75367",
+        "supports": "NAM capture of a Fender Eighty-Five with its speaker, model SM57 T4M6B4"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "slot": 1,
+      "block": "Gate",
+      "display_params": {
+        "On": true,
+        "Threshold": -60,
+        "Release": 100
+      },
+      "notes": "A ShredMaster at full gain hisses with single coils. Low enough to leave the clean verse alone."
+    },
+    {
+      "slot": 2,
+      "block": "Neural Amp Modeler",
+      "display_params": {
+        "On": false,
+        "LoadedClone": "Neural Amp Modeler/Tone 3000/Marshall Shredmaster Drive.nam",
+        "Gate": false,
+        "EQ": false,
+        "Input": 0,
+        "Output": 0
+      },
+      "notes": "A capture of a 90s Marshall ShredMaster pedal alone, at its Drive setting (gain 10). The pedal is captured, not an amp, so it stays on with a real amp. EQ off to keep the pedal as captured."
+    },
+    {
+      "slot": 3,
+      "block": "Neural Amp Modeler 2",
+      "display_params": {
+        "On": true,
+        "LoadedClone": "Neural Amp Modeler/Tone 3000/Fender Eighty-Five SM57 T4M6B4.nam",
+        "Gate": false,
+        "EQ": true,
+        "Bass": 5,
+        "Middle": 5.5,
+        "Treble": 4.5,
+        "Input": 0,
+        "Output": 0
+      },
+      "notes": "Fender Eighty-Five 1988 on Tone3000, a clean solid-state amp and its speaker, captured at treble 4, mid 6, bass 4 with an SM57. The amp and cab in one block: footswitch 6 turns it off for a real amp."
+    },
+    {
+      "slot": 4,
+      "block": "AIR Reverb",
+      "display_params": {
+        "On": false,
+        "Mode": "Room",
+        "Size": 40,
+        "Time": 0.8,
+        "Mix": 12
+      },
+      "notes": "Stands in for the live drum room the noise was recorded in, only in the chorus. The album is otherwise dry, so it's off in the verse."
+    }
+  ],
+  "footswitches": {
+    "1": {
+      "module": "Neural Amp Modeler",
+      "name": "SHRED",
+      "notes": "Stomps on 1-3, so Auto Assign doesn't put blocks there"
+    },
+    "2": {
+      "module": "AIR Reverb"
+    },
+    "3": {
+      "module": "Gate"
+    },
+    "4": {
+      "scene": {
+        "name": "VERSO",
+        "blocks": {
+          "Neural Amp Modeler": "off",
+          "AIR Reverb": "off"
+        },
+        "notes": "Verses and last chorus: clean and dry"
+      }
+    },
+    "5": {
+      "scene": {
+        "name": "CORO",
+        "blocks": {
+          "Neural Amp Modeler": "on",
+          "AIR Reverb": "on"
+        },
+        "notes": "Chunks and choruses: ShredMaster and a little room"
+      }
+    },
+    "6": {
+      "module": "Neural Amp Modeler 2",
+      "name": "AMPLI",
+      "notes": "Turns the amp and cab off for a real amp. Scenes leave it alone"
+    }
+  }
+}
