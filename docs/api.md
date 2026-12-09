@@ -285,6 +285,8 @@ Global settings are on `/Evil/Engine/Settings/General`. They affect every rig, a
 
 `dirty` only covers some edits. On a Flex Prime on firmware 5.2, a `PUT` to a block's properties left `dirty` false more than 10 seconds later, and `loadRigConfirm` then loaded another rig without a dialog, discarding the edit. No other unsaved flag was found on `/Evil/API/Rigs`, `/Evil/Engine/Patch/Rig` or `/Evil/API/RigSaveDialog`. An edit made on the pedal's own controls, a compressor's Release changed from 180 to 182 ms, also left `dirty` false, so edits made on the pedal can't be detected over the API. So `HeadRushClient` remembers the loaded rig's `loadedID` once it writes, and refuses like `dirty` would until a save or a load, or until another rig is loaded elsewhere. Firing a scene (`SceneActive<n>`) doesn't count.
 
+Edits made in the official web editor did set `dirty`, once. A NAM block's Bass and Output were changed there, and scenes had been played, and the rig then reported `dirty: true` (Flex Prime, 5.2). How the editor sets it isn't known yet. It may call a method after writing, the way `paramList` sets it. Finding out could let this server flag its own edits the same way.
+
 Clicking a rig in the official editor's list may load it. The editor's own startup also calls cloud and Tone3000 lookups.
 
 ## Firmware and models
