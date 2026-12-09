@@ -1,0 +1,94 @@
+{
+  "_comment": "Built with the tone_match prompt. A starting point: adjust by ear against the recording.",
+  "name": "En la ciudad de la furia - Soda Stereo",
+  "routing": 0,
+  "tempo": 126,
+  "about": {
+    "artist": "Soda Stereo",
+    "song": "En la ciudad de la furia",
+    "version": "Studio recording, Doble Vida (1988)",
+    "summary": "A clean, bright guitar with a subtle chorus for the riff and verses, with delay and some room. The solo is a fuzz with no chorus. No source found describes the effects on this track, so the chain is built by ear.",
+    "original_gear": [
+      { "item": "Recording", "gear": "Sorcerer Sound, New York, June 1988, produced by Carlos Alomar", "certainty": "confirmed", "source": "https://en.wikipedia.org/wiki/En_la_Ciudad_de_la_Furia" },
+      { "item": "Guitar", "gear": "Pensa-Suhr, his main guitar for recording and touring Doble Vida", "certainty": "secondary", "source": "https://equipboard.com/albums/soda-stereo-doble-vida-remastered" },
+      { "item": "Pickups", "gear": "Unknown", "certainty": "hypothesis" },
+      { "item": "Amp", "gear": "Roland JC-120, listed among his amps with no date, so not tied to this recording", "certainty": "hypothesis", "source": "https://equipboard.com/pros/gustavo-cerati?gear=amplifiers" },
+      { "item": "Effects", "gear": "Chorus, delay and reverb, inferred from the sound of the recording", "certainty": "hypothesis" },
+      { "item": "Solo", "gear": "A fuzz with no chorus, heard on the recording by the player who built this rig", "certainty": "approximation" },
+      { "item": "Microphones", "gear": "Unknown", "certainty": "hypothesis" }
+    ],
+    "guitar": {
+      "pickup": "Position 4 (bridge and middle) for the riff and verses; bridge for the solo",
+      "volume": "10",
+      "tone": "8 on the middle and bridge controls",
+      "notes": "Single coils are brighter and thinner than most recorded 80s cleans: the Amp's Bright is off, Treble is moderate and the Cab mic is off axis. If it's still harsh, lower the tone to 6-7 before touching the amp."
+    },
+    "corrections": [
+      { "problem": "Too bright or glassy", "fix": "Amp Treble to 50 %, or the guitar's tone to 6-7" },
+      { "problem": "Too dark", "fix": "Cab OnAxis on, then Amp Treble to 65 %" },
+      { "problem": "Boomy", "fix": "Amp Bass to 30 %" },
+      { "problem": "Thin, no body", "fix": "Amp Mid to 65 %, or the pickup selector to position 2" },
+      { "problem": "The chorus still sounds out of tune", "fix": "Dim Chorus: button One instead of Two, or Mix to 35 %" },
+      { "problem": "Not wide or shimmery enough", "fix": "Dim Chorus: button Three, or Width to 80 %" },
+      { "problem": "Repeats get in the way of the riff", "fix": "AIR Delay Mix to 15 %, or Delay_Synced to 3/16" },
+      { "problem": "Solo fuzz too thick or woolly", "fix": "Tri Fuzz Sustain to 50 % and Tone to 65 %, or try Round Fuzz" },
+      { "problem": "Solo lacks sustain", "fix": "Tri Fuzz Sustain to 80 %" },
+      { "problem": "Too compressed", "fix": "Gray Comp Sustain to 30 %" },
+      { "problem": "Doesn't sound like the record", "fix": "Compare the riff alone first: chorus depth and the delay timing matter most. If the record sounds like a 12-string, try the 12 String block before the amp" }
+    ],
+    "sources": [
+      { "title": "En la Ciudad de la Furia (Wikipedia)", "url": "https://en.wikipedia.org/wiki/En_la_Ciudad_de_la_Furia", "supports": "Studio, date and producer" },
+      { "title": "Soda Stereo - Doble Vida (Equipboard)", "url": "https://equipboard.com/albums/soda-stereo-doble-vida-remastered", "supports": "Pensa-Suhr as his main guitar for Doble Vida (community site)" },
+      { "title": "Gustavo Cerati's amplifiers (Equipboard)", "url": "https://equipboard.com/pros/gustavo-cerati?gear=amplifiers", "supports": "Roland JC-120 among his amps, undated (community site)" },
+      { "title": "En la ciudad de la furia (Karaoke Version)", "url": "https://www.karaoke-version.com/mp3-backingtrack/soda-stereo/en-la-ciudad-de-la-furia.html", "supports": "Tempo of about 126-127 BPM, an approximation" }
+    ]
+  },
+  "blocks": [
+    {
+      "slot": 1, "block": "Gray Comp",
+      "display_params": { "On": true, "Sustain": 40, "Level": 55 },
+      "notes": "Light compression evens out the arpeggio. A stand-in: no source names his compressor."
+    },
+    {
+      "slot": 2, "block": "Tri Fuzz",
+      "display_params": { "On": false, "Sustain": 65, "Tone": 55, "Volume": 55 },
+      "notes": "Only for the solo, which is a fuzz by ear. Which fuzz he used is unknown. Replaced S1 Drive, which sounded like an overdrive rather than a fuzz."
+    },
+    {
+      "slot": 3, "block": "Dim Chorus",
+      "display_params": { "On": true, "One": false, "Two": true, "Three": false, "Four": false, "Mix": 50, "Width": 60 },
+      "notes": "A Dimension-style chorus, which widens without a pitch wobble. Replaced C2 Chorus, which sounded detuned."
+    },
+    {
+      "slot": 4, "block": "Amp",
+      "display_params": {
+        "On": true, "Type": "84 J-120H", "ChorusMode": "Off", "JCDistortion": 0, "Bright": false,
+        "GainA": 45, "Bass": 40, "Mid": 55, "Treble": 58, "Master": 60
+      },
+      "notes": "Clean solid-state headroom, from the Roland JC-120 in his amp list. Bright stays off for single coils."
+    },
+    {
+      "slot": 5, "block": "Cab",
+      "display_params": { "On": true, "CabType": "2x12 Silver Cone", "MicType": "Dyn 57", "OnAxis": false },
+      "notes": "The JC-120's own cab, per the community catalog. Off axis to soften single-coil highs."
+    },
+    {
+      "slot": 6, "block": "AIR Delay",
+      "display_params": { "On": false, "Sync": true, "Delay_Synced": "1/4", "Feedback": 25, "Mix": 22, "FdbkHighCut": 6000 },
+      "notes": "A clean digital delay in time with the song. The division is a guess: set it by ear."
+    },
+    {
+      "slot": 7, "block": "Eleven Reverb",
+      "display_params": { "On": true, "Mode": "Medium Plate", "Decay": 40, "Mix": 18, "Pre-Delay": 20 },
+      "notes": "A short plate for a late-80s studio sound."
+    }
+  ],
+  "footswitches": {
+    "1": { "module": "Gray Comp", "notes": "Stomps on 1-3, so Auto Assign doesn't put blocks there" },
+    "2": { "module": "Dim Chorus" },
+    "3": { "module": "AIR Delay" },
+    "4": { "scene": { "name": "VERSO", "blocks": { "Gray Comp": "on", "Tri Fuzz": "off", "Dim Chorus": "on", "AIR Delay": "off", "Eleven Reverb": "on" }, "notes": "Verses: clean and chorused" } },
+    "5": { "scene": { "name": "RIFF", "blocks": { "Gray Comp": "on", "Tri Fuzz": "off", "Dim Chorus": "on", "AIR Delay": "on", "Eleven Reverb": "on" }, "notes": "Intro riff and chorus: adds the delay" } },
+    "6": { "scene": { "name": "SOLO", "blocks": { "Gray Comp": "off", "Tri Fuzz": "on", "Dim Chorus": "off", "AIR Delay": "on", "Eleven Reverb": "on" }, "notes": "Solo: fuzz, no chorus, and no compressor since the fuzz compresses" } }
+  }
+}

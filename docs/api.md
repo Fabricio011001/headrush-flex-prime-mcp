@@ -123,7 +123,7 @@ What's installed differs per pedal, because ReValver models, clones, NAM capture
 
 **Options:** model lists are in the schema, like `x-options.strings` on `Amp.Type` and `ReValver Amp.Type`. An option's index can differ between pedals, so read it rather than storing it.
 
-**Files:** a file parameter's schema gives its root and type in `x-options`, as `startPath` and `fileType`. `POST .../Evil/API/FileAccess/ls` with `[folder, fileType]` returns the file names directly in that folder, and type `0` returns its subfolders. The editor's file pickers use this call, and files usually sit in subfolders.
+**Files:** a file parameter's schema gives its root and type in `x-options`, as `startPath` and `fileType`. To load a file, write its path from the top folder, such as `Neural Amp Modeler/Tone 3000/Capture.nam` in `LoadedClone`. The NAM block's `FileMissing` then reads empty if the pedal found the file (Flex Prime, 5.2). `POST .../Evil/API/FileAccess/ls` with `[folder, fileType]` returns the file names directly in that folder, and type `0` returns its subfolders. The editor's file pickers use this call, and files usually sit in subfolders.
 
 | `fileType` | Root | Parameter | Blocks |
 |---|---|---|---|
@@ -147,6 +147,8 @@ The editor does this with plain property writes:
 2. `PUT` `ModuleType<slot>` on `Chain`, with the block's index in `ModuleTypes`.
 3. `PUT` parameters on each block.
 4. `POST .../Evil/API/Rigs/saveRigAs` with `[name, -1]`.
+
+**Names ignore case:** `saveRigAs` with a name that matches an existing rig's except for capitals replaces that rig and keeps the old name. It returns no error, and nothing asks first (Flex Prime, 5.2). Check `AllRigNames` without case before saving a new rig.
 
 **Timing matters:** creating a rig and placing a block both finish asynchronously. Early slot writes can be cleared, and new blocks reset their parameters to defaults, so verify after a settle period and rewrite what didn't stick.
 

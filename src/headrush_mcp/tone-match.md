@@ -47,7 +47,7 @@ Give the pickup position, volume and tone, and any EQ or gain changes that make 
 If the song needs several sounds, build scenes for the sections and say what changes in each. Keep it playable live without touching the screen. Footswitches 1-3 and 4-6 are separate banks, and many pedals only reach 4-6, so put the main scenes on 4-6. Set `tempo` if delays or modulation follow the song, and `expression` if the part needs a wah, whammy or swell.
 
 ### 8. Check, then build
-1. Write the rig as a spec. Record the research in `about`, with `original_gear` and its certainty, `guitar`, `corrections` and `sources`. Add `notes` on blocks and scenes saying why each was chosen.
+1. Write the rig as a spec named `$song - $artist`. Record the research in `about`, with `original_gear` and its certainty, `guitar`, `corrections` and `sources`. Add `notes` on blocks and scenes saying why each was chosen.
 2. Run `check_rig_spec`. Fix every item in `problems`, and read `warnings` and `unchecked`.
 3. Show the user the report below and the checked plan, then ask whether to build it. Don't build without a yes.
 4. With the user's yes, run `create_rig`. It needs `HEADRUSH_ALLOW_WRITES=1` and a loaded rig with no unsaved edits. Report `mismatches` and `warnings`.

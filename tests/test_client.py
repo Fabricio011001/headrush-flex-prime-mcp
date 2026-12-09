@@ -369,6 +369,15 @@ def test_apply_refuses_existing_name():
     assert pedal.calls == []
 
 
+@pytest.mark.parametrize("name", ["MINE", "mine", "mINE"])
+def test_apply_refuses_a_name_that_differs_only_in_capitals(name):
+    # The pedal saved "A Rig" over an existing "A rig" (Flex Prime, 5.2).
+    pedal = FakePedal()
+    with pytest.raises(PolicyError, match="'Mine' already exists.*capitals"):
+        apply_rig(make(pedal), SPEC | {"name": name})
+    assert pedal.calls == []
+
+
 def test_apply_does_not_save_when_readback_differs():
     pedal = FakePedal(drop_writes_to="/Evil/Engine/Patch/Amp")
     result = apply_rig(make(pedal), SPEC, sleep=no_sleep)

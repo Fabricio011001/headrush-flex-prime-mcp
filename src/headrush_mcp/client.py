@@ -421,8 +421,16 @@ class HeadRushClient:
                 "The pedal didn't list its rig names, so this was refused to avoid replacing "
                 "one. This firmware may not be supported."
             )
-        if name in names:
+        # The pedal matches names without case: saving "A Rig" replaced an existing "A rig"
+        # and kept its name (Flex Prime, 5.2), so a name differing only in case is taken.
+        taken = next((n for n in names if isinstance(n, str) and n.casefold() == name.casefold()), None)
+        if taken == name:
             raise PolicyError(f"A rig named '{name}' already exists. Pick another name.")
+        if taken is not None:
+            raise PolicyError(
+                f"A rig named '{taken}' already exists. The pedal treats names that differ only "
+                "in capitals as the same, so saving would replace it. Pick another name."
+            )
 
     def save_as_new(self, name: str, sleep: Callable[[float], None] = time.sleep) -> bool:
         """Save the loaded rig under a name that's new, and return whether the pedal lists it.

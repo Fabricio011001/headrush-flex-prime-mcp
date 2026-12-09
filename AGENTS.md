@@ -21,6 +21,7 @@ This server can change a real pedal that someone may be playing. It's meant to b
 - `dirty` on `/Evil/API/Rigs` isn't set by edits over the API (Flex Prime, 5.2), so `HeadRushClient` tracks its own writes. Route writes through it so the unsaved-edits guard sees them. Edits made on the pedal don't set `dirty` either, and nothing over the API reveals them, so don't claim the guard protects them.
 - `paramList` on `/Evil/Engine/Pedal1` and `Pedal2` sounds like a lookup, but one call made a clean saved rig report `dirty` (Flex Prime, 5.2). It's a write method for that reason. Test any other method that sounds like a read against `dirty` before allowlisting it.
 - The expression pedal's selected side (`PedalAssignment`) is saved with the rig, but the official editor never writes it, so leave it to the toe switch.
+- The pedal compares rig names without case. Saving a new rig as "A Rig" replaced an existing "A rig" and kept the old name (Flex Prime, 5.2). `HeadRushClient.require_new_name` refuses such names, so keep every save of a new rig behind it.
 - Global settings are read-only by policy. They affect every rig, so tell the user what to change on the pedal instead.
 - The pedal is reported to snap values to each parameter's `grid` (community, Core), so compare read-backs within one step.
 - Other clients and the footswitches can change state at any time, so re-read state rather than assuming it.
