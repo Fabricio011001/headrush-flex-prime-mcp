@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from importlib.metadata import version as _package_version
 from pathlib import Path
 from string import Template
 from typing import Annotated, Any
@@ -71,7 +72,7 @@ def timeout_from_env(value: str | None) -> float:
     return seconds
 
 
-mcp = MCPServer("headrush")
+mcp = MCPServer("headrush", version=_package_version("headrush-mcp"))
 client = HeadRushClient(
     host=os.environ.get("HEADRUSH_HOST", "headrushflexprime.local"),
     allow_writes=os.environ.get("HEADRUSH_ALLOW_WRITES") == "1",

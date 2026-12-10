@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "headrush": {
+      "command": "uv",
+      "args": ["run", "headrush-mcp"],
+      "env": {
+        "HEADRUSH_HOST": "${HEADRUSH_HOST:-headrushflexprime.local}",
+        "HEADRUSH_ALLOW_WRITES": "${HEADRUSH_ALLOW_WRITES:-0}",
+        "HEADRUSH_TIMEOUT": "${HEADRUSH_TIMEOUT:-15}",
+        "HEADRUSH_GUITAR": "${HEADRUSH_GUITAR:-}"
+      }
+    }
+  }
+}

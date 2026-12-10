@@ -44,6 +44,8 @@ It talks to the Remote Editor built into the pedal, over your home network. It r
    }
    ```
 
+   In Claude Code, opening this folder is enough: its [`.mcp.json`](.mcp.json) starts the server with `uv` and reads the settings below from your environment, with writes off unless `HEADRUSH_ALLOW_WRITES` is `1`. Claude Code asks once whether to trust it.
+
 4. Restart your client and ask it something like "what rig is loaded on my HeadRush?"
 
 ### Settings
